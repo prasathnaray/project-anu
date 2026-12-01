@@ -517,6 +517,21 @@ const volumeConversionModel = (requester, volume_id) => {
     });
 };
 
+// A saved upload must remain successful even if the conversion queue is unavailable.
+// The failed job is recorded by volumeConversionModel and can be retried later.
+const startUploadedVolumeConversion = async (requester, uploadResult, animated) => {
+    const volumeId = uploadResult.rows?.[0]?.volume_id;
+    if (animated || uploadResult.rowCount !== 1 || !volumeId) return { volume_id: volumeId || null };
+    try {
+        const conversion = await volumeConversionModel(requester, volumeId);
+        if (conversion.code !== 200) throw new Error(conversion.message || 'Unable to start conversion.');
+        return { volume_id: volumeId, conversion_status: 'RUNNING' };
+    } catch (error) {
+        console.error(`Automatic conversion failed for volume ${volumeId}:`, error);
+        return { volume_id: volumeId, conversion_status: 'FAILED', conversion_error: error.message };
+    }
+};
+
 //list of converted volumes nii /nrrd files
 const getConvertedVolumeList = (requester) => {
     return new Promise((resolve, reject) => {
@@ -926,5 +941,5 @@ const updateVolumeModel = (requester, volume_id, volume_type, volume_name, volum
         runUpdate(true);
     });
 };
-module.exports = {svUploadModel, getUploadedVolume, VolumeApprovalModel, getVolumeInstructorViewModel, getVolumeDownloadModel, getVolumeRecordingDownloadListModel, getVolumeRecordingDownloadModel, volumeConversionModel, getConvertedVolumeList, placedVolumeConversionModel, getVolumePlacementsModel, volumeRecordingsModel, getRecordingsModel, associateVolumeModel, shadowRecoringDataModel, getVolumeRecordingCountsModel, getAssociatedVolumeModel, assertVolumeEditableModel, updateVolumeModel};
+module.exports = {svUploadModel, startUploadedVolumeConversion, getUploadedVolume, VolumeApprovalModel, getVolumeInstructorViewModel, getVolumeDownloadModel, getVolumeRecordingDownloadListModel, getVolumeRecordingDownloadModel, volumeConversionModel, getConvertedVolumeList, placedVolumeConversionModel, getVolumePlacementsModel, volumeRecordingsModel, getRecordingsModel, associateVolumeModel, shadowRecoringDataModel, getVolumeRecordingCountsModel, getAssociatedVolumeModel, assertVolumeEditableModel, updateVolumeModel};
 

@@ -496,6 +496,7 @@ function VolumeList() {
       let successCount = 0;
       let failureCount = 0;
       const uploadFailures = [];
+      const conversionFailures = [];
 
       for (let i = 0; i < validFiles.length; i++) {
         const file = validFiles[i];
@@ -516,6 +517,9 @@ function VolumeList() {
           const response = await VolumeUploadAPI(token, data);
           if (response.status === 200 || response.status === 201) {
             successCount++;
+            if (response.data?.conversion_status === 'FAILED') {
+              conversionFailures.push(currentName);
+            }
           } else {
             failureCount++;
           }
@@ -547,9 +551,12 @@ function VolumeList() {
         }
         toast.success(
           validFiles.length === 1
-            ? 'Volume uploaded successfully!'
+            ? (isAnimated || conversionFailures.length > 0 ? 'Volume uploaded successfully!' : 'Volume uploaded. Conversion started!')
             : `${successCount} volume(s) uploaded successfully!${failureCount > 0 ? ` (${failureCount} failed)` : ''}`
         );
+        if (conversionFailures.length > 0) {
+          toast.warning(`Conversion could not start for ${conversionFailures.join(', ')}. Please retry from the volume list.`);
+        }
         setOpenUploadVol(false);
         setFormData({
           volume_name: '',
