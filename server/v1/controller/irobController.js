@@ -1,5 +1,41 @@
 const { submitActivity } = require('../model/irobm');
 const { randomUUID } = require('crypto');
+
+const parseOptionalBoolean = (value) => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase();
+        if (normalized === 'true') return true;
+        if (normalized === 'false') return false;
+        if (normalized === '') return undefined;
+    }
+    return value;
+};
+
+const parseOptionalNumber = (value) => {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (trimmed === '') return undefined;
+        const parsed = Number(trimmed);
+        return Number.isFinite(parsed) ? parsed : value;
+    }
+    return value;
+};
+
+const parseMatchPayload = (value) => {
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (!trimmed) return undefined;
+        try {
+            return JSON.parse(trimmed);
+        } catch {
+            return value;
+        }
+    }
+    return value;
+};
+
 const buildPayload = (resourceType, body) => {
     switch (resourceType) {
         case 'TYPE1':
@@ -7,9 +43,9 @@ const buildPayload = (resourceType, body) => {
                 resourceType,
                 sessionId: body.sessionId,
                 resourceId: body.resourceId,
-                questionNo: body.questionNo,
+                questionNo: parseOptionalNumber(body.questionNo),
                 optionChosen: body.optionChosen,
-                isCorrect: body.isCorrect,
+                isCorrect: parseOptionalBoolean(body.isCorrect),
             };
 
         case 'MATCHING':
@@ -17,9 +53,9 @@ const buildPayload = (resourceType, body) => {
                 resourceType,
                 sessionId: body.sessionId,
                 resourceId: body.resourceId,
-                questionNo: body.questionNo,
-                matchPayload: body.payload,
-                isCorrect: body.isCorrect,
+                questionNo: parseOptionalNumber(body.questionNo),
+                matchPayload: parseMatchPayload(body.payload),
+                isCorrect: parseOptionalBoolean(body.isCorrect),
             };
 
         case 'WORDSEARCH':
@@ -27,9 +63,9 @@ const buildPayload = (resourceType, body) => {
                 resourceType,
                 sessionId: body.sessionId,
                 resourceId: body.resourceId,
-                questionNo: body.questionNo,
-                timeTaken: body.timeTaken,
-                hasTakenClue: body.hasTakenClue,
+                questionNo: parseOptionalNumber(body.questionNo),
+                timeTaken: parseOptionalNumber(body.timeTaken),
+                hasTakenClue: parseOptionalBoolean(body.hasTakenClue),
             };
 
         case 'CROSSWORD':
@@ -37,7 +73,7 @@ const buildPayload = (resourceType, body) => {
                 resourceType,
                 sessionId: body.sessionId,
                 resourceId: body.resourceId,
-                totalTimeTaken: body.totalTimeTaken,
+                totalTimeTaken: parseOptionalNumber(body.totalTimeTaken),
             };
 
         case 'PROBEMOVEMENTS':
@@ -45,7 +81,7 @@ const buildPayload = (resourceType, body) => {
                 resourceType,
                 sessionId: body.sessionId,
                 resourceId: body.resourceId,
-                totalTimeTaken: body.totalTimeTaken,
+                totalTimeTaken: parseOptionalNumber(body.totalTimeTaken),
             };
 
         default:
@@ -55,9 +91,13 @@ const buildPayload = (resourceType, body) => {
 
 const irobsubmit = async (req, res) => {
     try {
-        const { resourceType, resourceId, sessionId, ...rest } = req.body;
+        const body = req.body || {};
+        const rawResourceType = typeof body.resourceType === 'string' ? body.resourceType.trim() : body.resourceType;
+        const resourceId = typeof body.resourceId === 'string' ? body.resourceId.trim() : body.resourceId;
+        const sessionId = typeof body.sessionId === 'string' ? body.sessionId.trim() : body.sessionId;
+        const { resourceType: _rt, resourceId: _rid, sessionId: _sid, ...rest } = body;
 
-        if (!resourceType) {
+        if (!rawResourceType) {
             return res.status(400).json({
                 status: 'Bad Request',
                 code: 400,
@@ -81,13 +121,13 @@ const irobsubmit = async (req, res) => {
         //     });
         // }
         const resolvedSessionId = sessionId || randomUUID();
-        const payload = buildPayload(resourceType.toUpperCase(), { ...rest, resourceId, sessionId: resolvedSessionId });
+        const payload = buildPayload(String(rawResourceType).toUpperCase(), { ...rest, resourceId, sessionId: resolvedSessionId });
 
         if (!payload) {
             return res.status(400).json({
                 status: 'Bad Request',
                 code: 400,
-                message: `Unknown resourceType: ${resourceType}`,
+                message: `Unknown resourceType: ${rawResourceType}`,
             });
         }
 

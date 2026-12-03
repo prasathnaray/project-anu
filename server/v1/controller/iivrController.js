@@ -78,7 +78,7 @@ const createSubmission = async (req, res, next) => {
         Number(qNo),
         optionChosen !== undefined && optionChosen !== '' ? Number(optionChosen) : null,
         isCorrectBool
-      );
+      );47
     } else if (questionType === 'type2') {
       result = await submitType2(requester, Number(qNo), isCorrectBool, req.file);
     } else if (questionType === 'annotation1') {
