@@ -2,7 +2,7 @@ const { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand } = requ
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const jwt = require('jsonwebtoken');
 const { randomUUID } = require('crypto');
-const { svUploadModel } = require('../model/Volumem');
+const { svUploadModel, startUploadedVolumeConversion } = require('../model/Volumem');
 const { parseMaternalAge } = require('../utils/maternalAge');
 const { isValidVolBuffer } = require('./volumeController');
 
@@ -72,6 +72,7 @@ exports.complete = async (req, res) => {
     const { volume_type, volume_name, volume_ga, volume_fetal_presentation, trimester, maternal_age, animated_volume } = upload.metadata;
     const result = await svUploadModel(req.user, volume_type, null, null, volume_name, volume_ga, volume_fetal_presentation, trimester, '', upload.key, maternal_age, animated_volume);
     if (result.code) return res.status(result.code).json(result);
-    return res.status(200).json({ message: 'Volume Uploaded' });
+    const conversion = await startUploadedVolumeConversion(req.user, result, animated_volume);
+    return res.status(200).json({ message: 'Volume Uploaded', ...conversion });
   } catch (error) { console.error('Complete volume upload:', error); return res.status(500).json({ message: 'Unable to finalize volume upload.' }); }
 };

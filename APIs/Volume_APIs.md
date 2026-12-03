@@ -62,13 +62,15 @@ List endpoints return only accessible records. An inaccessible volume identifier
 1. Upload a source volume with `POST /sv-upload`.
 2. Review it through `GET /get-volumes` or `GET /get-volumes-by-instructor`.
 3. Role `99` and `101` uploads are approved automatically. For role `102` uploads, approve or reject with `PATCH /approve-volume/:status_approval/:volume_id`.
-4. Start conversion with `PUT /convert-vol/:volume_id`.
+4. Non-animated uploads start conversion automatically after the source is saved. Use `PUT /convert-vol/:volume_id` to retry if conversion could not start or later failed.
 5. Retrieve completed output through `GET /converted-volumes`.
 6. Upload and verify placement JSON.
 7. Upload the `shadow` and `step` recording packages, each with one manifest.
 8. Select the required recordings and associate them with a resource.
 
 For animated volumes, use `POST /volumes/:volume_id/enhance` instead of the conversion action. Once enhancement is complete, `GET /volumes/:volume_id/enhancement/files` returns the generated NRRD frames for the volume-management file viewer.
+
+Both `POST /sv-upload` and the direct upload completion endpoint, `POST /sv-upload/complete`, return the saved `volume_id`. For non-animated uploads, `conversion_status` is `RUNNING` when the job starts or `FAILED` with `conversion_error` when submission fails. A failed conversion submission does not undo the saved upload. Animated uploads have no conversion status.
 
 ## Enhanced NRRD files
 

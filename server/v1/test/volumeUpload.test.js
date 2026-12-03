@@ -6,10 +6,20 @@ let queryRows = [{}];
 let simulateMissingEnhancementColumns = false;
 let simulateMissingAnimatedColumn = false;
 let queryAttempts = 0;
+let conversionQueries = [];
+let submittedVolumeIds = [];
+let submissionError = null;
 const mockClient = {
     query: (sql, params, callback) => {
         queryAttempts++;
         capturedQuery = { sql, params };
+        if (!callback) {
+            conversionQueries.push({ sql, params });
+            if (sql.includes('SELECT v.volume_id, v.volume_name, v.conversion_process_status')) {
+                return Promise.resolve({ rows: [{ volume_id: params[0], conversion_process_status: false }] });
+            }
+            return Promise.resolve({ rowCount: 1, rows: [] });
+        }
         if (simulateMissingAnimatedColumn && /\banimated_volume\b/.test(sql)) {
             return callback(Object.assign(new Error('column "animated_volume" does not exist'), {
                 code: '42703', routine: sql.includes('INSERT') ? 'checkInsertTargets' : 'errorMissingColumn'
@@ -35,11 +45,16 @@ require.cache[conversionPath] = {
     id: conversionPath,
     filename: conversionPath,
     loaded: true,
-    exports: { startVolumeConversion: () => {} }
+    exports: { startVolumeConversion: async (volumeId) => {
+        submittedVolumeIds.push(volumeId);
+        if (submissionError) throw submissionError;
+        return { jobId: 'batch-job', jobQueue: 'conversion-queue' };
+    } }
 };
 
 const {
     svUploadModel,
+    startUploadedVolumeConversion,
     getUploadedVolume,
     getVolumeInstructorViewModel,
     placedVolumeConversionModel,
@@ -92,6 +107,45 @@ test('volume upload falls back to legacy columns when animated_volume is missing
         assert.equal(capturedQuery.params.length, 15);
     } finally {
         simulateMissingAnimatedColumn = false;
+    }
+});
+
+test('non-animated uploaded volumes start conversion using their saved ID', async () => {
+    conversionQueries = [];
+    submittedVolumeIds = [];
+    const requester = { user_mail: 'admin@example.test', role: 101, centre_id: 'centre-a' };
+    const result = await startUploadedVolumeConversion(requester, {
+        rowCount: 1, rows: [{ volume_id: 'uploaded-volume' }]
+    }, false);
+    assert.deepEqual(result, { volume_id: 'uploaded-volume', conversion_status: 'RUNNING' });
+    assert.deepEqual(submittedVolumeIds, ['uploaded-volume']);
+    assert.match(conversionQueries.map(({ sql }) => sql).join('\n'), /INSERT INTO volume_conv_logs/);
+});
+
+test('animated uploaded volumes do not enter the conversion queue', async () => {
+    conversionQueries = [];
+    submittedVolumeIds = [];
+    const result = await startUploadedVolumeConversion({ user_mail: 'admin@example.test', role: 101 }, {
+        rowCount: 1, rows: [{ volume_id: 'animated-volume' }]
+    }, true);
+    assert.deepEqual(result, { volume_id: 'animated-volume' });
+    assert.deepEqual(submittedVolumeIds, []);
+    assert.deepEqual(conversionQueries, []);
+});
+
+test('conversion submission failure keeps the uploaded volume successful', async () => {
+    submissionError = new Error('Queue unavailable');
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+        const result = await startUploadedVolumeConversion({ user_mail: 'admin@example.test', role: 101 }, {
+            rowCount: 1, rows: [{ volume_id: 'uploaded-volume' }]
+        }, false);
+        assert.equal(result.conversion_status, 'FAILED');
+        assert.equal(result.conversion_error, 'Queue unavailable');
+    } finally {
+        submissionError = null;
+        console.error = originalError;
     }
 });
 

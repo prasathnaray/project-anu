@@ -1,4 +1,4 @@
-const {svUploadModel, getUploadedVolume, VolumeApprovalModel, getVolumeInstructorViewModel, getVolumeDownloadModel, getVolumeRecordingDownloadListModel, getVolumeRecordingDownloadModel, volumeConversionModel, getConvertedVolumeList, placedVolumeConversionModel, getVolumePlacementsModel, volumeRecordingsModel, getRecordingsModel, associateVolumeModel, shadowRecoringDataModel, getVolumeRecordingCountsModel, getAssociatedVolumeModel, assertVolumeEditableModel, updateVolumeModel} = require("../model/Volumem");
+const {svUploadModel, startUploadedVolumeConversion, getUploadedVolume, VolumeApprovalModel, getVolumeInstructorViewModel, getVolumeDownloadModel, getVolumeRecordingDownloadListModel, getVolumeRecordingDownloadModel, volumeConversionModel, getConvertedVolumeList, placedVolumeConversionModel, getVolumePlacementsModel, volumeRecordingsModel, getRecordingsModel, associateVolumeModel, shadowRecoringDataModel, getVolumeRecordingCountsModel, getAssociatedVolumeModel, updateVolumeModel} = require("../model/Volumem");
 const path = require('path');
 const { parseMaternalAge } = require('../utils/maternalAge');
 const { randomUUID } = require('crypto');
@@ -150,6 +150,7 @@ const VolumeController = async(req, res) => {
             contentType: file.mimetype,
             upsert: true
         });
+        const animated = String(req.body.animated_volume).toLowerCase() === 'yes';
         const result = await svUploadModel(
             requester,
             volume_type,
@@ -162,14 +163,16 @@ const VolumeController = async(req, res) => {
             description || '',
             uploaded.reference,
             maternalAge,
-            String(req.body.animated_volume).toLowerCase() === 'yes'
+            animated
         )
         if (result.code) return res.status(result.code).json(result);
         if(result.rowCount == 1)
         {
+            const conversion = await startUploadedVolumeConversion(requester, result, animated);
             res.status(200).json({
                 statusCode: 200,
-                message: 'Volume Uploaded'
+                message: 'Volume Uploaded',
+                ...conversion
             })
         }
     }
