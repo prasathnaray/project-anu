@@ -6,14 +6,17 @@ import { Pencil, Plus, RotateCcw, Search, Trash2, Upload, X } from 'lucide-react
 import { TextField, MenuItem, Dialog, DialogTitle, DialogContent, DialogActions, Checkbox, Pagination } from '@mui/material';
 import ClipLoader from 'react-spinners/ClipLoader';
 import { toast } from 'react-toastify';
+import { jwtDecode } from 'jwt-decode';
 import GetVolInsAPI from '../API/GetVolInsAPI';
 import {
   GetClustersAPI,
+  GetClusterTutorsAPI,
   CreateClusterAPI,
   UpdateClusterAPI,
   DeleteClusterAPI,
   GetClusterRecordingCountsAPI,
   GetClusterRecordingsAPI,
+  TransformClusterVolumeAPI,
   UploadClusterRecordingDirectAPI,
   ReplaceClusterRecordingAPI,
 } from '../API/ClusterAPI';
@@ -135,8 +138,29 @@ function ClusterMetadataFields({ form, setForm, volumes }) {
   );
 }
 
+function TutorAccessField({ form, setForm, tutors }) {
+  return <TextField select fullWidth size="small" label="Tutor access" value={form.tutor_emails || []}
+    SelectProps={{ multiple: true, renderValue: (emails) => emails.map((email) => tutors.find((t) => t.user_email === email)?.user_name || email).join(', ') }}
+    onChange={(e) => setForm((previous) => ({ ...previous, tutor_emails: typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value }))}>
+    {tutors.map((tutor) => <MenuItem key={tutor.user_email} value={tutor.user_email}>
+      <Checkbox size="small" checked={(form.tutor_emails || []).includes(tutor.user_email)} />
+      {tutor.user_name || tutor.user_email}
+    </MenuItem>)}
+  </TextField>;
+}
+
 function Cluster() {
   const navigate = useNavigate();
+  const role = useMemo(() => {
+    try { return Number(jwtDecode(localStorage.getItem('user_token')).role); }
+    catch { return 0; }
+  }, []);
+  const isTutor = role === 102;
+  const [tutors, setTutors] = useState([]);
+  const [activityCluster, setActivityCluster] = useState(null);
+  const [activityRecordings, setActivityRecordings] = useState([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [transformingVolume, setTransformingVolume] = useState('');
   const [buttonOpen, setButtonOpen] = useState(true);
   const [loading, setLoading] = useState(false);
   const [volumes, setVolumes] = useState([]);
@@ -159,6 +183,7 @@ function Cluster() {
     measurements: [],
     other_plane: '',
     other_measurement: '',
+    tutor_emails: [],
   });
 
   // Form state for Edit Cluster modal
@@ -170,6 +195,7 @@ function Cluster() {
     measurements: [],
     other_plane: '',
     other_measurement: '',
+    tutor_emails: [],
   });
 
   // Recording counts per cluster: { [cluster_id]: { step: number, shadow: number } }
@@ -204,6 +230,20 @@ function Cluster() {
     setButtonOpen((prev) => !prev);
   };
 
+  const openActivity = async (cluster) => {
+    setActivityCluster(cluster);
+    setActivityRecordings([]);
+    setActivityLoading(true);
+    try {
+      const response = await GetClusterRecordingsAPI(cluster.cluster_id);
+      setActivityRecordings(response.data?.data || []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to load cluster recordings.');
+    } finally {
+      setActivityLoading(false);
+    }
+  };
+
   const fetchRecordingCounts = useCallback(async () => {
     try {
       const res = await GetClusterRecordingCountsAPI();
@@ -233,11 +273,13 @@ function Cluster() {
     isFetchingRef.current = true;
     setLoading(true);
     try {
-      const [volumeResult, clusterResult, countsResult] = await Promise.allSettled([
+      const [volumeResult, clusterResult, countsResult, tutorsResult] = await Promise.allSettled([
         GetVolInsAPI(),
         GetClustersAPI(),
         GetClusterRecordingCountsAPI(),
+        isTutor ? Promise.resolve(null) : GetClusterTutorsAPI(),
       ]);
+      if (tutorsResult.status === 'fulfilled') setTutors(tutorsResult.value?.data?.data || []);
 
       if (countsResult.status === 'fulfilled' && countsResult.value?.data) {
         const d = countsResult.value.data?.data || countsResult.value.data;
@@ -257,21 +299,22 @@ function Cluster() {
         });
       }
 
-      if (volumeResult.status === 'rejected') {
+      if (volumeResult.status === 'rejected' && !isTutor) {
         throw volumeResult.reason;
       }
       if (clusterResult.status === 'rejected') {
         throw clusterResult.reason;
       }
 
-      const allVolumes = Array.isArray(volumeResult.value?.data) ? volumeResult.value.data : [];
-      setVolumes(allVolumes);
+      const allVolumes = volumeResult.status === 'fulfilled' && Array.isArray(volumeResult.value?.data) ? volumeResult.value.data : [];
 
       let fetchedClusters = [];
       if (clusterResult.status === 'fulfilled' && clusterResult.value?.data) {
         const d = clusterResult.value.data;
         fetchedClusters = Array.isArray(d) ? d : (Array.isArray(d?.data) ? d.data : []);
       }
+      const linkedVolumes = fetchedClusters.flatMap((cluster) => cluster.volumes || []);
+      setVolumes([...linkedVolumes, ...allVolumes.filter((volume) => !linkedVolumes.some((linked) => linked.volume_id === volume.volume_id))]);
 
       if (fetchedClusters.length > 0) {
         const mapped = fetchedClusters.map((c) => ({
@@ -286,6 +329,7 @@ function Cluster() {
             ? c.volumes.map((v) => v.volume_name).filter(Boolean).join(', ')
             : (c.volume_name || ''),
           volumes: c.volumes || [],
+          tutor_emails: c.tutor_emails || [],
           created_at: c.created_at,
         }));
         setClusters(mapped);
@@ -300,11 +344,26 @@ function Cluster() {
       isFetchingRef.current = false;
       setLoading(false);
     }
-  }, []);
+  }, [isTutor]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  const transformVolume = async (cluster, volume) => {
+    const key = `${cluster.cluster_id}:${volume.volume_id}`;
+    setTransformingVolume(key);
+    try {
+      const response = await TransformClusterVolumeAPI(cluster.cluster_id, volume.volume_id);
+      if (response.data?.data?.status === 'FAILED') toast.error(response.data.data.message || 'The copy was saved, but conversion could not start.');
+      else toast.success('A separate tutor volume transform has started.');
+      await fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to transform this volume.');
+    } finally {
+      setTransformingVolume('');
+    }
+  };
 
   // Clusters use converted volumes independently from volume recordings.
   const convertedVolumes = useMemo(() => {
@@ -349,6 +408,7 @@ function Cluster() {
       measurements: [],
       other_plane: '',
       other_measurement: '',
+      tutor_emails: [],
     });
     setOpenAddModal(true);
   };
@@ -401,6 +461,7 @@ function Cluster() {
         planes: finalPlanes,
         measurements: finalMeasurements,
         volume_ids: clusterForm.selected_volume_ids,
+        tutor_emails: clusterForm.tutor_emails,
       });
 
       const serverData = res?.data?.data || res?.data;
@@ -416,6 +477,7 @@ function Cluster() {
         fetal_presentation: clusterForm.fetal_presentation,
         planes: finalPlanes,
         measurements: finalMeasurements,
+        tutor_emails: clusterForm.tutor_emails,
         is_new: true,
       };
 
@@ -500,6 +562,7 @@ function Cluster() {
       measurements: selectedMeasurements,
       other_plane: customPlanes.join(', '),
       other_measurement: customMeasurements.join(', '),
+      tutor_emails: cluster.tutor_emails || [],
     });
     setOpenEditModal(true);
   };
@@ -547,6 +610,7 @@ function Cluster() {
         planes: finalPlanes,
         measurements: finalMeasurements,
         volume_ids: editClusterForm.selected_volume_ids,
+        tutor_emails: editClusterForm.tutor_emails,
       });
     } catch (err) {
       console.warn('API update cluster:', err.message);
@@ -562,6 +626,7 @@ function Cluster() {
           cluster_name: editClusterForm.cluster_name.trim(),
           volume_ids: editClusterForm.selected_volume_ids,
           volume_id: editClusterForm.selected_volume_ids[0] || '',
+          tutor_emails: editClusterForm.tutor_emails,
           volume_name: matchedNames.join(', '),
           fetal_presentation: matchedVolumes[0]?.volume_fetal_presentation || '',
           planes: finalPlanes,
@@ -935,14 +1000,14 @@ function Cluster() {
                   }}
                 />
               </div>
-              <button
+              {!isTutor && <button
                 type="button"
                 onClick={handleOpenAddModal}
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#8DC63F] px-4 py-2.5 text-xs font-semibold text-gray-900 shadow-sm transition-colors hover:bg-[#7cb336] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8DC63F] focus-visible:ring-offset-2"
               >
                 <Plus size={16} aria-hidden="true" />
                 Add Cluster
-              </button>
+              </button>}
             </div>
 
             {/* Clusters Table */}
@@ -952,6 +1017,7 @@ function Cluster() {
                   <tr>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[170px]">Cluster ID</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">Cluster Name</th>
+                    {!isTutor && <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px]">Tutor access</th>}
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px]">Anatomy Type</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">Fetal Presentation</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">Trimester</th>
@@ -961,21 +1027,22 @@ function Cluster() {
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[180px]">Volumes</th>
                     <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[110px]">Step Recording</th>
                     <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[125px]">Shadow Recording</th>
-                    <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[90px]">Action</th>
+                    <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[90px]">Recordings</th>
+                    {!isTutor && <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[90px]">Action</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 text-gray-700">
                   {loading ? (
                     <tr>
-                      <td colSpan={12} className="py-10 text-center text-gray-500">
+                      <td colSpan={isTutor ? 12 : 14} className="py-10 text-center text-gray-500">
                         <ClipLoader color="#8DC63F" size={24} />
                         <p className="mt-2 text-xs text-gray-400">Loading clusters…</p>
                       </td>
                     </tr>
                   ) : filteredClusters.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="py-10 text-center text-gray-400">
-                        No clusters found. Click &quot;Add Cluster&quot; to create one.
+                      <td colSpan={isTutor ? 12 : 14} className="py-10 text-center text-gray-400">
+                        {isTutor ? 'No clusters have been assigned to you.' : 'No clusters found. Click "Add Cluster" to create one.'}
                       </td>
                     </tr>
                   ) : (
@@ -1000,6 +1067,7 @@ function Cluster() {
                           <td className="py-3.5 px-4 font-semibold text-gray-900 align-top min-w-[160px]">
                             {cluster.cluster_name}
                           </td>
+                          {!isTutor && <td className="py-3.5 px-4 align-top text-gray-700">{cluster.tutor_emails?.length ? cluster.tutor_emails.map((email) => tutors.find((t) => t.user_email === email)?.user_name || email).join(', ') : '—'}</td>}
 
                           {/* 3. Anatomy Type */}
                           <td className="py-3.5 px-4 align-top min-w-[150px]">
@@ -1091,13 +1159,16 @@ function Cluster() {
                                   const vol = volumes.find((v) => v.volume_id === vId);
                                   const name = vol?.volume_name || vId;
                                   return (
+                                    <div key={vId} className="flex flex-col gap-1">
                                     <span
-                                      key={vId}
                                       className="inline-flex items-center px-2.5 py-1 rounded text-xs font-medium bg-white border border-gray-200 text-gray-800 shadow-2xs whitespace-nowrap"
                                       title={name}
                                     >
                                       {name}
                                     </span>
+                                    {vol?.transformed_by && <span className="text-[11px] text-gray-600">Tutor transform by {vol.transformed_by} · {vol.conversion_completion ? 'Complete' : vol.conversion_process_status ? 'Processing' : 'Pending'}</span>}
+                                    {isTutor && <button type="button" disabled={Boolean(transformingVolume)} onClick={() => transformVolume(cluster, vol || { volume_id: vId })} className="text-left text-green-700 underline cursor-pointer disabled:opacity-50">{transformingVolume === `${cluster.cluster_id}:${vId}` ? 'Starting…' : 'Transform copy'}</button>}
+                                    </div>
                                   );
                                 })
                               ) : (
@@ -1134,7 +1205,15 @@ function Cluster() {
                             </span>
                           </td>
 
-                          {/* 12. Action (Edit & Delete) */}
+                          <td className="py-3.5 px-3 align-top text-center">
+                            <div className="flex flex-col gap-1 items-center">
+                              <button type="button" onClick={() => openActivity(cluster)} className="text-blue-700 underline cursor-pointer">View work</button>
+                              <button type="button" onClick={() => handleOpenUploadModal(cluster, 'step')} className="text-green-700 underline cursor-pointer">Add step</button>
+                              <button type="button" onClick={() => handleOpenUploadModal(cluster, 'shadow')} className="text-green-700 underline cursor-pointer">Add shadow</button>
+                            </div>
+                          </td>
+                          {/* Action (Edit & Delete) */}
+                          {!isTutor &&
                           <td className="py-3.5 px-3 align-top text-center min-w-[90px]">
                             <div className="inline-flex items-center justify-center gap-2">
                               <button
@@ -1154,7 +1233,7 @@ function Cluster() {
                                 <Trash2 size={15} />
                               </button>
                             </div>
-                          </td>
+                          </td>}
                         </tr>
                       );
                     })
@@ -1204,6 +1283,20 @@ function Cluster() {
           </div>
         </div>
       </div>
+
+      <Dialog open={Boolean(activityCluster)} onClose={() => setActivityCluster(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>{activityCluster?.cluster_name} recordings</DialogTitle>
+        <DialogContent dividers>
+          {activityLoading ? <p>Loading recordings…</p> : activityRecordings.length === 0 ? <p>No recordings yet.</p> :
+            activityRecordings.map((recording) => <div key={recording.recording_id} className="border-b py-3 text-sm">
+              <div className="font-semibold">{recording.recording_name}</div>
+              <div className="text-gray-600">{recording.recording_type} · {recording.volume_name || 'Volume'}</div>
+              <div className="text-gray-600">By {recording.creator_name || recording.created_by || 'Unknown'} · {recording.created_at ? new Date(recording.created_at).toLocaleString() : 'Date unavailable'}</div>
+              <div className="text-gray-500">{recording.recording_count} JSON · {recording.audio_count} audio · {recording.image_count} images</div>
+            </div>)}
+        </DialogContent>
+        <DialogActions><button type="button" onClick={() => setActivityCluster(null)}>Close</button></DialogActions>
+      </Dialog>
 
       {/* Add Cluster Modal */}
       <Dialog open={openAddModal} onClose={handleCloseAddModal} maxWidth="sm" fullWidth>
@@ -1304,6 +1397,7 @@ function Cluster() {
               </TextField>
             </div>
 
+            <TutorAccessField form={clusterForm} setForm={setClusterForm} tutors={tutors} />
             <ClusterMetadataFields form={clusterForm} setForm={setClusterForm} volumes={volumes} />
           </DialogContent>
           <DialogActions className="border-t p-3 px-5">
@@ -1393,6 +1487,7 @@ function Cluster() {
               </TextField>
             </div>
 
+            <TutorAccessField form={editClusterForm} setForm={setEditClusterForm} tutors={tutors} />
             <ClusterMetadataFields form={editClusterForm} setForm={setEditClusterForm} volumes={volumes} />
           </DialogContent>
           <DialogActions className="border-t p-3 px-5">
@@ -1443,7 +1538,7 @@ function Cluster() {
         <form onSubmit={handleUploadRecordingSubmit}>
           <DialogContent className="pt-4 space-y-4 text-xs">
             {/* Mode switch tabs if cluster has existing recordings */}
-            {clusterRecordings.length > 0 && (
+            {!isTutor && clusterRecordings.length > 0 && (
               <div className="flex border-b border-gray-200 -mt-1 mb-2">
                 <button
                   type="button"

@@ -10,7 +10,9 @@ const {
     replaceClusterRecordingController,
     createClusterController,
     updateClusterController,
-    deleteClusterController
+    deleteClusterController,
+    getClusterTutorsController,
+    transformClusterVolumeController
 } = require('../controller/clusterController');
 
 const clusterRouter = express.Router();
@@ -27,6 +29,7 @@ const upload = multer({
 
 // List all cluster data (like /get-volumes for volumes)
 clusterRouter.get('/clusters', getClustersController);
+clusterRouter.get('/clusters/tutors', getClusterTutorsController);
 clusterRouter.get('/get-clusters', getClustersController);
 clusterRouter.get('/cluster', getClustersController);
 
@@ -46,6 +49,7 @@ clusterRouter.get('/clusters/:cluster_id/step-recordings', (req, res) => {
 });
 clusterRouter.get('/clusters/:cluster_id/recording-counts', getClusterRecordingCountsController);
 clusterRouter.get('/clusters/:cluster_id/recordings/:recording_id/download', getClusterRecordingDownloadController);
+clusterRouter.post('/clusters/:cluster_id/volumes/:volume_id/transform', transformClusterVolumeController);
 
 const recordingUploadFields = upload.fields([
     { name: 'recording_file', maxCount: 20 },

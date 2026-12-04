@@ -88,6 +88,20 @@ const ensureClusterTables = async (requester = null) => {
                 created_at timestamp without time zone NOT NULL DEFAULT now(),
                 PRIMARY KEY (cluster_id, recording_id)
             );
+            CREATE TABLE IF NOT EXISTS public.cluster_tutors (
+                cluster_id varchar(100) NOT NULL REFERENCES public.clusters(cluster_id) ON DELETE CASCADE,
+                tutor_email character varying(255) NOT NULL,
+                assigned_at timestamp without time zone NOT NULL DEFAULT now(),
+                PRIMARY KEY (cluster_id, tutor_email)
+            );
+            CREATE TABLE IF NOT EXISTS public.cluster_volume_transforms (
+                cluster_id varchar(100) NOT NULL REFERENCES public.clusters(cluster_id) ON DELETE CASCADE,
+                source_volume_id uuid NOT NULL REFERENCES public.volumes(volume_id) ON DELETE CASCADE,
+                transformed_volume_id uuid NOT NULL REFERENCES public.volumes(volume_id) ON DELETE CASCADE,
+                transformed_by character varying(255) NOT NULL,
+                transformed_at timestamp without time zone NOT NULL DEFAULT now(),
+                PRIMARY KEY (cluster_id, transformed_volume_id)
+            );
             CREATE INDEX IF NOT EXISTS idx_clusters_owner ON public.clusters(owner_scope, owner_centre_id);
             ALTER TABLE public.clusters ADD COLUMN IF NOT EXISTS planes jsonb NOT NULL DEFAULT '[]'::jsonb;
             ALTER TABLE public.clusters ADD COLUMN IF NOT EXISTS measurements jsonb NOT NULL DEFAULT '[]'::jsonb;
@@ -113,14 +127,94 @@ const clusterReadScope = (requester, alias = 'c', parameterNumber = 1) => {
     }
     if (![ROLES.INSTITUTION_ADMIN, ROLES.TUTOR].includes(role) || !requester.centre_id) return null;
     return {
-        clause: `(${alias}.owner_scope = 'institution' AND ${alias}.owner_centre_id = $${parameterNumber}) OR ${alias}.owner_scope = 'super_admin'`,
-        params: [requester.centre_id]
+        clause: role === ROLES.TUTOR
+            ? `(${alias}.owner_scope = 'institution' AND ${alias}.owner_centre_id = $${parameterNumber} AND EXISTS (SELECT 1 FROM public.cluster_tutors ct WHERE ct.cluster_id = ${alias}.cluster_id AND ct.tutor_email = $${parameterNumber + 1}))`
+            : `((${alias}.owner_scope = 'institution' AND ${alias}.owner_centre_id = $${parameterNumber}) OR ${alias}.owner_scope = 'super_admin')`,
+        params: role === ROLES.TUTOR ? [requester.centre_id, requester.user_mail] : [requester.centre_id]
     };
+};
+
+const clusterWriteScope = (requester, alias = 'c', parameterNumber = 1) => {
+    const role = Number(requester?.role);
+    if (role === ROLES.SUPER_ADMIN) return { clause: '1=1', params: [] };
+    if (role !== ROLES.INSTITUTION_ADMIN || !requester.centre_id) return null;
+    return { clause: `${alias}.owner_scope = 'institution' AND ${alias}.owner_centre_id = $${parameterNumber}`, params: [requester.centre_id] };
+};
+
+const validTutorEmails = async (db, centreId, emails) => {
+    if (!Array.isArray(emails) || emails.some(email => typeof email !== 'string' || !email.trim())) return null;
+    const unique = [...new Set(emails.map(email => email.trim()))];
+    if (!unique.length) return unique;
+    if (!centreId) return null;
+    const result = await db.query(`SELECT user_email FROM public.user_data WHERE user_email = ANY($1::text[]) AND user_role = '102' AND centre_id = $2`, [unique, centreId]);
+    return result.rows.length === unique.length ? unique : null;
+};
+
+const getClusterTutorsModel = async (requester) => {
+    const role = Number(requester?.role);
+    if (role !== ROLES.INSTITUTION_ADMIN || !requester?.centre_id) return { code: 403, message: 'Only center administrators can assign tutors.' };
+    await ensureClusterTables(requester);
+    const result = await client.query(`SELECT user_email, user_name FROM public.user_data WHERE user_role = '102' AND centre_id = $1 ORDER BY user_name`, [requester.centre_id]);
+    return { code: 200, data: result.rows };
+};
+
+const transformClusterVolumeModel = async (requester, clusterId, sourceVolumeId) => {
+    if (Number(requester?.role) !== ROLES.TUTOR || !requester?.centre_id || !requester?.user_mail || !UUID_REGEX.test(sourceVolumeId || '')) {
+        return { code: 403, message: 'Only assigned tutors can transform cluster volumes.' };
+    }
+    await ensureClusterTables(requester);
+    const db = await client.connect();
+    let copyId;
+    try {
+        await db.query('BEGIN');
+        const source = await db.query(`SELECT v.volume_id FROM public.clusters c
+            JOIN public.cluster_tutors ct ON ct.cluster_id = c.cluster_id AND ct.tutor_email = $3
+            JOIN public.cluster_volumes cv ON cv.cluster_id = c.cluster_id AND cv.volume_id = $2::uuid
+            JOIN public.volumes v ON v.volume_id = cv.volume_id AND v.owner_scope = 'institution' AND v.owner_centre_id = $4
+            WHERE c.cluster_id = $1 AND c.owner_scope = 'institution' AND c.owner_centre_id = $4
+              AND v.ownership_review_required = false FOR UPDATE OF c`,
+            [clusterId, sourceVolumeId, requester.user_mail, requester.centre_id]);
+        if (!source.rows.length) {
+            await db.query('ROLLBACK');
+            return { code: 404, message: 'Assigned cluster volume not found.' };
+        }
+        const copied = await db.query(`INSERT INTO public.volumes
+            (volume_type, measurements, plane, volume_name, volume_ga, volume_fetal_presentation,
+             trimester, description, volume_file, added_by, uploader_role, owner_scope,
+             owner_centre_id, status, ownership_review_required, maternal_age)
+            SELECT volume_type, measurements, plane, volume_name || ' (Tutor transform)', volume_ga,
+                   volume_fetal_presentation, trimester, description, volume_file, $2, 102,
+                   'institution', $3::uuid, true, false, maternal_age
+            FROM public.volumes WHERE volume_id = $1::uuid RETURNING volume_id`,
+            [sourceVolumeId, requester.user_mail, requester.centre_id]);
+        copyId = copied.rows[0].volume_id;
+        await db.query('INSERT INTO public.cluster_volumes (cluster_id, volume_id) VALUES ($1, $2)', [clusterId, copyId]);
+        await db.query(`INSERT INTO public.cluster_volume_transforms
+            (cluster_id, source_volume_id, transformed_volume_id, transformed_by)
+            VALUES ($1, $2::uuid, $3::uuid, $4)`, [clusterId, sourceVolumeId, copyId, requester.user_mail]);
+        await db.query('COMMIT');
+    } catch (err) {
+        await db.query('ROLLBACK');
+        throw err;
+    } finally {
+        db.release();
+    }
+    try {
+        const { volumeConversionModel } = require('./Volumem');
+        const conversion = await volumeConversionModel(requester, copyId);
+        return { code: 200, data: { volume_id: copyId, source_volume_id: sourceVolumeId,
+            status: conversion.code === 200 ? conversion.status : 'FAILED',
+            message: conversion.code === 200 ? null : conversion.message } };
+    } catch (err) {
+        return { code: 200, data: { volume_id: copyId, source_volume_id: sourceVolumeId,
+            status: 'FAILED', message: err.message } };
+    }
 };
 
 const clusterSelect = `
     SELECT c.cluster_id, c.cluster_name, c.fetal_presentation, c.planes, c.measurements,
            c.owner_scope, c.owner_centre_id, c.created_by, c.created_at, c.updated_at,
+           (SELECT COALESCE(jsonb_agg(ct.tutor_email ORDER BY ct.tutor_email), '[]'::jsonb) FROM public.cluster_tutors ct WHERE ct.cluster_id = c.cluster_id) AS tutor_emails,
            COALESCE(jsonb_agg(jsonb_build_object(
                'volume_id', v.volume_id,
                'volume_name', v.volume_name,
@@ -135,10 +229,14 @@ const clusterSelect = `
                'conversion_completion', vcl.conversion_completion,
                'completed_at', vcl.completed_at,
                'output_file', vcl.output_file,
-               'placed_url', vp.placed_url
+               'placed_url', vp.placed_url,
+               'transformed_from', cvt.source_volume_id,
+               'transformed_by', cvt.transformed_by,
+               'transformed_at', cvt.transformed_at
            ) ORDER BY v.volume_name) FILTER (WHERE v.volume_id IS NOT NULL), '[]'::jsonb) AS volumes
     FROM public.clusters c
     LEFT JOIN public.cluster_volumes cv ON cv.cluster_id = c.cluster_id
+    LEFT JOIN public.cluster_volume_transforms cvt ON cvt.cluster_id = cv.cluster_id AND cvt.transformed_volume_id = cv.volume_id
     LEFT JOIN public.volumes v ON v.volume_id = cv.volume_id
     LEFT JOIN public.volume_conv_logs vcl ON vcl.volume_id = v.volume_id
     LEFT JOIN public.volume_placements vp ON vp.volume_id = v.volume_id
@@ -178,11 +276,12 @@ const getClusterRecordingsModel = async (requester, clusterId, recordingType = n
                jsonb_array_length(COALESCE(vr.image_files, '[]'::jsonb)) AS image_count,
                (vr.manifest_file IS NOT NULL AND vr.manifest_file <> '') AS has_manifest,
                vr.rec_files, vr.audio_files, vr.image_files, vr.manifest_file,
-               vr.created_at, vr.created_by
+               vr.created_at, vr.created_by, COALESCE(ud.user_name, vr.created_by) AS creator_name
         FROM public.cluster_recordings cr
         JOIN public.vol_recordings vr ON vr.recording_id = cr.recording_id
         JOIN public.clusters c ON c.cluster_id = cr.cluster_id
         LEFT JOIN public.volumes v ON v.volume_id = vr.volume_id
+        LEFT JOIN public.user_data ud ON ud.user_email = vr.created_by
         WHERE c.cluster_id = $1 AND ${scope.clause}
           ${recordingType ? `AND LOWER(TRIM(vr.recording_type)) LIKE $${scope.params.length + 2}` : ''}
         ORDER BY vr.created_at DESC NULLS LAST, vr.recording_id;
@@ -257,7 +356,7 @@ const getClusterRecordingDownloadModel = async (requester, clusterId, recordingI
     return result.rows[0] || null;
 };
 
-const createClusterModel = async (requester, { cluster_id, cluster_name, fetal_presentation, planes, measurements, volume_ids, selected_volume_ids, volume_id }) => {
+const createClusterModel = async (requester, { cluster_id, cluster_name, fetal_presentation, planes, measurements, volume_ids, selected_volume_ids, volume_id, tutor_emails = [] }) => {
     const role = Number(requester?.role);
     if (role !== ROLES.INSTITUTION_ADMIN && role !== ROLES.SUPER_ADMIN) {
         return { code: 403, message: 'Only Institution Admins can create clusters.' };
@@ -286,6 +385,11 @@ const createClusterModel = async (requester, { cluster_id, cluster_name, fetal_p
     const connection = await client.connect();
     try {
         await connection.query('BEGIN');
+        const tutors = await validTutorEmails(connection, centreId, tutor_emails);
+        if (!tutors) {
+            await connection.query('ROLLBACK');
+            return { code: 400, message: 'Select tutors from this center.' };
+        }
         const inserted = await connection.query(`
             INSERT INTO public.clusters (
                 cluster_id, cluster_name, fetal_presentation, planes, measurements,
@@ -309,6 +413,7 @@ const createClusterModel = async (requester, { cluster_id, cluster_name, fetal_p
                 `, [clusterId, volId]);
             }
         }
+        for (const email of tutors) await connection.query('INSERT INTO public.cluster_tutors (cluster_id, tutor_email) VALUES ($1, $2)', [clusterId, email]);
         await connection.query('COMMIT');
     } catch (err) {
         await connection.query('ROLLBACK');
@@ -319,17 +424,26 @@ const createClusterModel = async (requester, { cluster_id, cluster_name, fetal_p
     return getClusterByIdModel(requester, clusterId);
 };
 
-const updateClusterModel = async (requester, clusterId, { cluster_name, fetal_presentation, planes, measurements, volume_ids, selected_volume_ids, volume_id }) => {
-    const scope = clusterReadScope(requester, 'c', 2);
+const updateClusterModel = async (requester, clusterId, { cluster_name, fetal_presentation, planes, measurements, volume_ids, selected_volume_ids, volume_id, tutor_emails }) => {
+    const scope = clusterWriteScope(requester, 'c', 2);
     if (!scope) return { code: 403, message: 'Only Institution Admins can update clusters.' };
     await ensureClusterTables();
     const connection = await client.connect();
     try {
         await connection.query('BEGIN');
-        const existing = await connection.query(`SELECT cluster_id FROM public.clusters c WHERE c.cluster_id = $1 AND ${scope.clause} FOR UPDATE`, [clusterId, ...scope.params]);
+        const existing = await connection.query(`SELECT cluster_id, owner_centre_id FROM public.clusters c WHERE c.cluster_id = $1 AND ${scope.clause} FOR UPDATE`, [clusterId, ...scope.params]);
         if (existing.rows.length === 0) {
             await connection.query('ROLLBACK');
             return { code: 404, message: 'Cluster not found.' };
+        }
+        if (tutor_emails !== undefined) {
+            const tutors = await validTutorEmails(connection, existing.rows[0].owner_centre_id, tutor_emails);
+            if (!tutors) {
+                await connection.query('ROLLBACK');
+                return { code: 400, message: 'Select tutors from this center.' };
+            }
+            await connection.query('DELETE FROM public.cluster_tutors WHERE cluster_id = $1', [clusterId]);
+            for (const email of tutors) await connection.query('INSERT INTO public.cluster_tutors (cluster_id, tutor_email) VALUES ($1, $2)', [clusterId, email]);
         }
         if (cluster_name !== undefined || fetal_presentation !== undefined || planes !== undefined || measurements !== undefined) {
             const normalizedPlanes = Array.isArray(planes) ? planes.filter(Boolean) : [];
@@ -373,7 +487,7 @@ const updateClusterModel = async (requester, clusterId, { cluster_name, fetal_pr
 };
 
 const deleteClusterModel = async (requester, clusterId) => {
-    const scope = clusterReadScope(requester, 'c', 2);
+    const scope = clusterWriteScope(requester, 'c', 2);
     if (!scope) return { code: 403, message: 'Only Institution Admins can delete clusters.' };
     await ensureClusterTables();
     const result = await client.query(`DELETE FROM public.clusters c WHERE c.cluster_id = $1 AND ${scope.clause} RETURNING c.cluster_id;`, [clusterId, ...scope.params]);
@@ -389,7 +503,9 @@ module.exports = {
     getClusterRecordingDownloadModel,
     createClusterModel,
     updateClusterModel,
-    deleteClusterModel
+    deleteClusterModel,
+    getClusterTutorsModel,
+    transformClusterVolumeModel
 };
 
 setTimeout(() => {

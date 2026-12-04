@@ -5,7 +5,7 @@ const { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand } = requ
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const pool = require('../utils/conn');
 const { assertVolumeEditableModel } = require('../model/Volumem');
-const { canEditOwnedEntity, requireRole, COURSE_EDITOR_ROLES } = require('../Auth/authorization');
+const { canEditOwnedEntity, requireRole, COURSE_EDITOR_ROLES, ROLES } = require('../Auth/authorization');
 
 const s3 = new S3Client({ region: process.env.AWS_REGION || 'ap-south-1', requestChecksumCalculation: 'WHEN_REQUIRED' });
 const MB = 1024 * 1024;
@@ -44,9 +44,17 @@ async function authorize(user, clusterId, requestedVolume) {
     const result = await pool.query('SELECT owner_scope, owner_centre_id FROM clusters WHERE cluster_id = $1', [clusterId]);
     const cluster = result.rows[0];
     if (!cluster || !canEditOwnedEntity(user, cluster.owner_scope, cluster.owner_centre_id)) fail(404, 'Cluster not found or not editable.');
+    if (Number(user.role) === ROLES.TUTOR) {
+        const assignment = await pool.query('SELECT 1 FROM cluster_tutors WHERE cluster_id = $1 AND tutor_email = $2', [clusterId, user.user_mail]);
+        if (!assignment.rows.length) fail(404, 'Cluster not assigned to this tutor.');
+    }
     const links = await pool.query('SELECT volume_id FROM cluster_volumes WHERE cluster_id = $1 ORDER BY volume_id', [clusterId]);
     const volumeId = requestedVolume || links.rows[0]?.volume_id;
-    if (!volumeId || !links.rows.some((r) => r.volume_id === volumeId) || !await assertVolumeEditableModel(user, volumeId)) fail(404, 'An editable volume linked to this cluster is required.');
+    if (!volumeId || !links.rows.some((r) => r.volume_id === volumeId)) fail(404, 'A volume linked to this cluster is required.');
+    if (Number(user.role) === ROLES.TUTOR) {
+        const volume = await pool.query("SELECT 1 FROM volumes WHERE volume_id = $1 AND owner_scope = 'institution' AND owner_centre_id = $2 AND ownership_review_required = false", [volumeId, user.centre_id]);
+        if (!volume.rows.length) fail(404, 'A volume in this center is required.');
+    } else if (!await assertVolumeEditableModel(user, volumeId)) fail(404, 'An editable volume linked to this cluster is required.');
     return volumeId;
 }
 

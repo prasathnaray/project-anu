@@ -6,7 +6,9 @@ const {
     getClusterRecordingDownloadModel,
     createClusterModel,
     updateClusterModel,
-    deleteClusterModel
+    deleteClusterModel,
+    getClusterTutorsModel,
+    transformClusterVolumeModel
 } = require('../model/clusterModel');
 const { signAsset, uploadAsset } = require('../utils/storageAdapter');
 const { hydrateStorageFields } = require('../utils/hydrateStorageFields');
@@ -162,6 +164,25 @@ const createClusterController = async (req, res) => {
     }
 };
 
+const getClusterTutorsController = async (req, res) => {
+    try {
+        return sendResult(res, await getClusterTutorsModel(req.user));
+    } catch (err) {
+        console.error('getClusterTutorsController error:', err);
+        return res.status(500).json({ code: 500, message: 'Unable to load tutors.' });
+    }
+};
+
+const transformClusterVolumeController = async (req, res) => {
+    try {
+        const result = await transformClusterVolumeModel(req.user, req.params.cluster_id, req.params.volume_id);
+        return sendResult(res, result, result.code === 404);
+    } catch (err) {
+        console.error('transformClusterVolumeController error:', err);
+        return res.status(500).json({ code: 500, message: 'Unable to start volume transform.' });
+    }
+};
+
 const updateClusterController = async (req, res) => {
     try {
         const result = await updateClusterModel(req.user, req.params.cluster_id, req.body || {});
@@ -187,6 +208,7 @@ const client = require('../utils/conn');
 
 const uploadClusterRecordingController = async (req, res) => {
     try {
+        if (Number(req.user?.role) === 102) return res.status(403).json({ message: 'Tutors must add cluster recordings through the direct upload flow.' });
         const clusterId = req.params.cluster_id || req.body.cluster_id;
         if (!req.body.volume_id && clusterId) {
             const volRes = await client.query(
@@ -224,6 +246,7 @@ const uploadClusterRecordingController = async (req, res) => {
 
 const replaceClusterRecordingController = async (req, res) => {
     const requester = req.user;
+    if (Number(requester?.role) === 102) return res.status(403).json({ message: 'Tutor recordings are additive and cannot replace existing recordings.' });
     let recordingId = req.params.recording_id || req.body.recording_id;
     const clusterId = req.params.cluster_id || req.body.cluster_id;
 
@@ -439,5 +462,7 @@ module.exports = {
     replaceClusterRecordingController,
     createClusterController,
     updateClusterController,
-    deleteClusterController
+    deleteClusterController,
+    getClusterTutorsController,
+    transformClusterVolumeController
 };

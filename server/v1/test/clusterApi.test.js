@@ -29,7 +29,8 @@ const {
     getClusterRecordingsModel,
     getClusterRecordingCountsModel,
     createClusterModel,
-    updateClusterModel
+    updateClusterModel,
+    transformClusterVolumeModel
 } = require('../model/clusterModel');
 
 for (const scenario of ['success', 'missing', 'write failure']) {
@@ -123,7 +124,7 @@ test('role 101 can read institution-scoped clusters', async () => {
     assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111']);
 });
 
-test('instructors can read their institution clusters, while trainees cannot', async () => {
+test('tutors can read only assigned clusters in their center, while trainees cannot', async () => {
     queries.length = 0;
     const result = await getClustersModel({
         role: 102,
@@ -133,7 +134,8 @@ test('instructors can read their institution clusters, while trainees cannot', a
 
     assert.equal(result.code, 200);
     const select = queries.find(({ sql }) => /GROUP BY c\.cluster_id/.test(sql));
-    assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111']);
+    assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111', 'tutor@example.test']);
+    assert.match(select.sql, /EXISTS \(SELECT 1 FROM public\.cluster_tutors/);
 
     const trainee = await getClustersModel({
         role: 103,
@@ -142,6 +144,73 @@ test('instructors can read their institution clusters, while trainees cannot', a
     });
 
     assert.equal(trainee.code, 403);
+});
+
+test('tutors cannot edit or delete assigned clusters', async () => {
+    const tutor = { role: 102, centre_id: 'institution-a', user_mail: 'tutor@example.test' };
+    assert.equal((await updateClusterModel(tutor, 'cluster-a', { cluster_name: 'Changed' })).code, 403);
+    const { deleteClusterModel } = require('../model/clusterModel');
+    assert.equal((await deleteClusterModel(tutor, 'cluster-a')).code, 403);
+});
+
+test('cluster creation rejects tutors outside the center before inserting', async () => {
+    const calls = [];
+    mockClient.connect = async () => ({
+        query: async (sql) => { calls.push(sql); return { rows: [] }; },
+        release: () => {}
+    });
+    const result = await createClusterModel({ role: 101, centre_id: 'institution-a' }, {
+        cluster_name: 'New cluster', planes: ['Transthalamic plane'], tutor_emails: ['outside@example.test']
+    });
+    assert.equal(result.code, 400);
+    assert.equal(calls.at(-1), 'ROLLBACK');
+    assert.ok(!calls.some(sql => /INSERT INTO public\.clusters/.test(sql)));
+});
+
+test('assigned tutor transform creates a new linked volume and preserves the source', async () => {
+    const calls = [];
+    const sourceId = '11111111-1111-1111-1111-111111111111';
+    const copyId = '22222222-2222-2222-2222-222222222222';
+    mockClient.connect = async () => ({
+        query: async (sql, params) => {
+            calls.push({ sql, params });
+            if (/SELECT v\.volume_id FROM public\.clusters/.test(sql)) return { rows: [{ volume_id: sourceId }] };
+            if (/INSERT INTO public\.volumes/.test(sql)) return { rows: [{ volume_id: copyId }] };
+            return { rows: [] };
+        },
+        release: () => {}
+    });
+    const volumePath = require.resolve('../model/Volumem');
+    const previous = require.cache[volumePath];
+    require.cache[volumePath] = { id: volumePath, filename: volumePath, loaded: true,
+        exports: { volumeConversionModel: async (_user, id) => ({ code: 200, status: id === copyId ? 'RUNNING' : 'WRONG' }) } };
+    try {
+        const result = await transformClusterVolumeModel({ role: 102, centre_id: 'institution-a', user_mail: 'tutor@example.test' }, 'cluster-a', sourceId);
+        assert.equal(result.code, 200);
+        assert.equal(result.data.volume_id, copyId);
+        assert.equal(result.data.status, 'RUNNING');
+        assert.ok(calls.some(({ sql }) => /INSERT INTO public\.cluster_volume_transforms/.test(sql)));
+        assert.ok(calls.some(({ sql }) => /INSERT INTO public\.cluster_volumes/.test(sql)));
+        assert.ok(!calls.some(({ sql }) => /UPDATE public\.volumes/.test(sql)));
+        assert.equal(calls.at(-1).sql, 'COMMIT');
+    } finally {
+        if (previous) require.cache[volumePath] = previous;
+        else delete require.cache[volumePath];
+    }
+});
+
+test('unassigned tutor transform does not create a volume', async () => {
+    const calls = [];
+    mockClient.connect = async () => ({
+        query: async (sql, params) => { calls.push({ sql, params }); return { rows: [] }; },
+        release: () => {}
+    });
+    const result = await transformClusterVolumeModel({ role: 102, centre_id: 'institution-a', user_mail: 'other@example.test' },
+        'cluster-a', '11111111-1111-1111-1111-111111111111');
+    assert.equal(result.code, 404);
+    assert.ok(calls.some(({ sql }) => /JOIN public\.cluster_tutors/.test(sql)));
+    assert.ok(!calls.some(({ sql }) => /INSERT INTO public\.volumes/.test(sql)));
+    assert.equal(calls.at(-1).sql, 'ROLLBACK');
 });
 
 test('role 101 cluster detail is scoped by id and centre', async () => {

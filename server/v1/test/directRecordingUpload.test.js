@@ -6,11 +6,13 @@ const path = require('node:path');
 
 function fixture() {
     const user = { user_mail: 'test@example.com', role: 101, centre_id: 'center' };
-    const state = { token: null, sql: [], missing: false, malformed: false, sizeMismatch: false };
+    const state = { token: null, sql: [], missing: false, malformed: false, sizeMismatch: false, assigned: true };
     const db = { query: async (sql, params) => {
         state.sql.push(sql);
         if (sql.startsWith('SELECT owner_scope')) return { rows: [{ owner_scope: 'institution', owner_centre_id: 'center' }] };
         if (sql.startsWith('SELECT volume_id')) return { rows: [{ volume_id: 'volume' }] };
+        if (sql.startsWith('SELECT 1 FROM cluster_tutors')) return { rows: state.assigned ? [{ '?column?': 1 }] : [] };
+        if (sql.startsWith('SELECT 1 FROM volumes')) return { rows: [{ '?column?': 1 }] };
         if (sql.startsWith('INSERT INTO vol_recordings')) return { rows: [{ recording_id: params[0] }] };
         return { rows: [] };
     }, release() {} };
@@ -82,6 +84,19 @@ test('preparation accepts a 500 MiB recording asset', async () => {
     await api.prepare(req, res);
     assert.equal(res.code, 200);
     assert.equal(res.body.uploads.length, 4);
+});
+
+test('assigned tutor can add a recording to a center cluster, but an unassigned tutor cannot', async () => {
+    const { api, req, state, response } = fixture();
+    req.user.role = 102;
+    const allowed = response();
+    await api.prepare(req, allowed);
+    assert.equal(allowed.code, 200);
+    assert.ok(state.sql.some(sql => sql.startsWith('SELECT 1 FROM cluster_tutors')));
+    state.assigned = false;
+    const denied = response();
+    await api.prepare(req, denied);
+    assert.equal(denied.code, 404);
 });
 
 test('preparation rejects missing groups, oversized files and unsupported extensions', async () => {

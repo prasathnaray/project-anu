@@ -1,6 +1,7 @@
 import api from './api';
 
 export const GetClustersAPI = () => api.get('/api/v1/clusters');
+export const GetClusterTutorsAPI = () => api.get('/api/v1/clusters/tutors');
 
 export const CreateClusterAPI = (data) => api.post('/api/v1/clusters', data);
 
@@ -11,6 +12,7 @@ export const DeleteClusterAPI = (clusterId) => api.delete(`/api/v1/clusters/${cl
 export const GetClusterRecordingCountsAPI = () => api.get('/api/v1/clusters/recording-counts');
 
 export const GetClusterRecordingsAPI = (clusterId) => api.get(`/api/v1/clusters/${clusterId}/recordings`);
+export const TransformClusterVolumeAPI = (clusterId, volumeId) => api.post(`/api/v1/clusters/${encodeURIComponent(clusterId)}/volumes/${encodeURIComponent(volumeId)}/transform`);
 
 export const UploadClusterRecordingDirectAPI = async (clusterId, recording) => {
   const base = `/api/v1/clusters/${encodeURIComponent(clusterId)}/recordings`;
@@ -64,11 +66,13 @@ export const ReplaceClusterRecordingAPI = (clusterId, recordingId, formData) => 
 
 export default {
   GetClustersAPI,
+  GetClusterTutorsAPI,
   CreateClusterAPI,
   UpdateClusterAPI,
   DeleteClusterAPI,
   GetClusterRecordingCountsAPI,
   GetClusterRecordingsAPI,
+  TransformClusterVolumeAPI,
   UploadClusterRecordingDirectAPI,
   UploadClusterRecordingAPI,
   UploadRecordingAPI,
