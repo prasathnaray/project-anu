@@ -24,6 +24,7 @@ import { MEASUREMENT_OPTIONS, PLANE_OPTIONS } from '../constants/clusterMetadata
 
 const STORAGE_KEY = 'project_anu_cluster_list';
 const COUNTS_STORAGE_KEY = 'project_anu_cluster_rec_counts';
+const measurementLabel = (measurement) => measurement === 'FL' ? 'Femur Length' : measurement;
 const splitMetadata = (value) => {
   if (Array.isArray(value)) return value;
   try {
@@ -117,8 +118,8 @@ function ClusterMetadataFields({ form, setForm, volumes }) {
               other_measurement: hasOthers ? previous.other_measurement : '',
             }));
           }}
-          SelectProps={{ multiple: true, renderValue: (selected) => selected.join(', ') }}>
-          {MEASUREMENT_OPTIONS.map((measurement) => <MenuItem key={measurement} value={measurement}><Checkbox checked={(form.measurements || []).includes(measurement)} size="small" />{measurement}</MenuItem>)}
+          SelectProps={{ multiple: true, renderValue: (selected) => selected.map(measurementLabel).join(', ') }}>
+          {MEASUREMENT_OPTIONS.map((measurement) => <MenuItem key={measurement} value={measurement}><Checkbox checked={(form.measurements || []).includes(measurement)} size="small" />{measurementLabel(measurement)}</MenuItem>)}
         </TextField>
       </div>
       {isOtherMeasurementSelected && (
@@ -156,7 +157,14 @@ function Cluster() {
     catch { return 0; }
   }, []);
   const isTutor = role === 102;
+  const canAssignTutors = role === 101;
   const [tutors, setTutors] = useState([]);
+  const [assignmentCluster, setAssignmentCluster] = useState(null);
+  const [assignmentEmails, setAssignmentEmails] = useState([]);
+  const [assignmentLoading, setAssignmentLoading] = useState(false);
+  const [assignmentLoadFailed, setAssignmentLoadFailed] = useState(false);
+  const [assignmentSaving, setAssignmentSaving] = useState(false);
+  const [assignmentError, setAssignmentError] = useState('');
   const [activityCluster, setActivityCluster] = useState(null);
   const [activityRecordings, setActivityRecordings] = useState([]);
   const [activityLoading, setActivityLoading] = useState(false);
@@ -230,6 +238,44 @@ function Cluster() {
     setButtonOpen((prev) => !prev);
   };
 
+  const openTutorAssignment = async (cluster) => {
+    setAssignmentCluster(cluster);
+    setAssignmentEmails(cluster.tutor_emails || []);
+    setAssignmentError('');
+    setAssignmentLoadFailed(false);
+    setAssignmentLoading(true);
+    try {
+      const response = await GetClusterTutorsAPI();
+      setTutors(Array.isArray(response.data?.data) ? response.data.data : []);
+    } catch (error) {
+      setAssignmentLoadFailed(true);
+      setAssignmentError(error.response?.data?.message || 'Could not load tutors for this center.');
+    } finally {
+      setAssignmentLoading(false);
+    }
+  };
+
+  const saveTutorAssignment = async () => {
+    if (!assignmentCluster || assignmentSaving) return;
+    setAssignmentSaving(true);
+    setAssignmentError('');
+    try {
+      await UpdateClusterAPI(assignmentCluster.cluster_id, { tutor_emails: assignmentEmails });
+      setClusters((previous) => {
+        const updated = previous.map((cluster) => cluster.cluster_id === assignmentCluster.cluster_id
+          ? { ...cluster, tutor_emails: assignmentEmails } : cluster);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+        return updated;
+      });
+      setAssignmentCluster(null);
+      toast.success('Tutor access updated.');
+    } catch (error) {
+      setAssignmentError(error.response?.data?.message || 'Could not save tutor access.');
+    } finally {
+      setAssignmentSaving(false);
+    }
+  };
+
   const openActivity = async (cluster) => {
     setActivityCluster(cluster);
     setActivityRecordings([]);
@@ -277,9 +323,9 @@ function Cluster() {
         GetVolInsAPI(),
         GetClustersAPI(),
         GetClusterRecordingCountsAPI(),
-        isTutor ? Promise.resolve(null) : GetClusterTutorsAPI(),
+        canAssignTutors ? GetClusterTutorsAPI() : Promise.resolve(null),
       ]);
-      if (tutorsResult.status === 'fulfilled') setTutors(tutorsResult.value?.data?.data || []);
+      if (tutorsResult.status === 'fulfilled' && tutorsResult.value) setTutors(tutorsResult.value?.data?.data || []);
 
       if (countsResult.status === 'fulfilled' && countsResult.value?.data) {
         const d = countsResult.value.data?.data || countsResult.value.data;
@@ -344,7 +390,7 @@ function Cluster() {
       isFetchingRef.current = false;
       setLoading(false);
     }
-  }, [isTutor]);
+  }, [isTutor, canAssignTutors]);
 
   useEffect(() => {
     fetchData();
@@ -1067,7 +1113,12 @@ function Cluster() {
                           <td className="py-3.5 px-4 font-semibold text-gray-900 align-top min-w-[160px]">
                             {cluster.cluster_name}
                           </td>
-                          {!isTutor && <td className="py-3.5 px-4 align-top text-gray-700">{cluster.tutor_emails?.length ? cluster.tutor_emails.map((email) => tutors.find((t) => t.user_email === email)?.user_name || email).join(', ') : '—'}</td>}
+                          {!isTutor && <td className="py-3.5 px-4 align-top text-gray-700">
+                            <div>{cluster.tutor_emails?.length ? cluster.tutor_emails.map((email) => tutors.find((t) => t.user_email === email)?.user_name || email).join(', ') : 'No tutor assigned'}</div>
+                            {canAssignTutors && <button type="button" onClick={() => openTutorAssignment(cluster)} className="mt-1 font-semibold text-blue-700 underline cursor-pointer">
+                              {cluster.tutor_emails?.length ? 'Manage tutors' : 'Assign tutors'}
+                            </button>}
+                          </td>}
 
                           {/* 3. Anatomy Type */}
                           <td className="py-3.5 px-4 align-top min-w-[150px]">
@@ -1283,6 +1334,28 @@ function Cluster() {
           </div>
         </div>
       </div>
+
+      <Dialog open={Boolean(assignmentCluster)} onClose={() => { if (!assignmentSaving) setAssignmentCluster(null); }} maxWidth="sm" fullWidth>
+        <DialogTitle>Assign tutors to {assignmentCluster?.cluster_name}</DialogTitle>
+        <DialogContent dividers>
+          <p className="mb-3 text-sm text-gray-600">Select tutors from this center. Saved changes control which tutors can open this cluster and add their work.</p>
+          {assignmentLoading && <p className="text-sm text-gray-600">Loading tutors…</p>}
+          {assignmentError && <p role="alert" className="text-sm text-red-700">{assignmentError}</p>}
+          {assignmentLoadFailed && <button type="button" onClick={() => openTutorAssignment(assignmentCluster)} className="my-2 text-sm text-blue-700 underline">Retry loading tutors</button>}
+          {!assignmentLoading && !assignmentLoadFailed && tutors.length === 0 && <p className="text-sm text-gray-600">No tutors are available in this center.</p>}
+          {!assignmentLoading && !assignmentLoadFailed && [...tutors, ...assignmentEmails.filter((email) => !tutors.some((tutor) => tutor.user_email === email)).map((email) => ({ user_email: email, user_name: `${email} (no longer in this center)` }))].map((tutor) => (
+            <label key={tutor.user_email} className="flex items-center gap-2 py-1 text-sm text-gray-800">
+              <Checkbox checked={assignmentEmails.includes(tutor.user_email)} onChange={(event) => setAssignmentEmails((previous) => event.target.checked
+                ? [...previous, tutor.user_email] : previous.filter((email) => email !== tutor.user_email))} size="small" />
+              {tutor.user_name || tutor.user_email}
+            </label>
+          ))}
+        </DialogContent>
+        <DialogActions>
+          <button type="button" disabled={assignmentSaving} onClick={() => setAssignmentCluster(null)} className="px-3 py-1.5 text-sm text-gray-700">Cancel</button>
+          <button type="button" disabled={assignmentLoading || assignmentLoadFailed || assignmentSaving} onClick={saveTutorAssignment} className="rounded bg-[#8DC63F] px-3 py-1.5 text-sm font-semibold text-gray-900 disabled:opacity-50">{assignmentSaving ? 'Saving…' : 'Save tutor access'}</button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={Boolean(activityCluster)} onClose={() => setActivityCluster(null)} maxWidth="sm" fullWidth>
         <DialogTitle>{activityCluster?.cluster_name} recordings</DialogTitle>
