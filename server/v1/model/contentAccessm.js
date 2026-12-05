@@ -58,7 +58,7 @@ const assignmentSql = (courseAlias, centreParam, traineeParam) => `
         FROM course_trainee_overrides cto
         WHERE cto.course_id = ${courseAlias}.certificate_id
           AND cto.centre_id = ${centreParam}
-          AND cto.trainee_id = ${traineeParam}
+          AND LOWER(TRIM(cto.trainee_id)) = LOWER(TRIM(${traineeParam}))
           AND cto.state = 'assigned'
     )
     OR (
@@ -67,17 +67,44 @@ const assignmentSql = (courseAlias, centreParam, traineeParam) => `
             FROM course_trainee_overrides cto
             WHERE cto.course_id = ${courseAlias}.certificate_id
               AND cto.centre_id = ${centreParam}
-              AND cto.trainee_id = ${traineeParam}
+              AND LOWER(TRIM(cto.trainee_id)) = LOWER(TRIM(${traineeParam}))
               AND cto.state = 'excluded'
         )
-        AND EXISTS (
-            SELECT 1
-            FROM course_batch_assignments cba
-            JOIN batch_people_data bpd
-              ON cba.batch_id = ANY(bpd.batch_id)
-             AND bpd.user_id = ${traineeParam}
-            WHERE cba.course_id = ${courseAlias}.certificate_id
-              AND cba.centre_id = ${centreParam}
+        AND (
+            EXISTS (
+                SELECT 1
+                FROM course_batch_assignments cba
+                JOIN batch_people_data bpd
+                  ON cba.batch_id = ANY(bpd.batch_id)
+                 AND LOWER(TRIM(bpd.user_id)) = LOWER(TRIM(${traineeParam}))
+                WHERE cba.course_id = ${courseAlias}.certificate_id
+                  AND cba.centre_id = ${centreParam}
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM batch_data bd
+                JOIN batch_people_data bpd
+                  ON bd.batch_id = ANY(bpd.batch_id)
+                 AND LOWER(TRIM(bpd.user_id)) = LOWER(TRIM(${traineeParam}))
+                CROSS JOIN LATERAL jsonb_array_elements_text(
+                    CASE
+                        WHEN jsonb_typeof(bd.certification_data) = 'array' THEN bd.certification_data
+                        ELSE '[]'::jsonb
+                    END
+                ) AS certificate(value)
+                WHERE certificate.value = ${courseAlias}.certificate_id::text
+                  AND bd.centre_id = ${centreParam}
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM targeted_learning tl
+                WHERE tl.certificate_id::text = ${courseAlias}.certificate_id::text
+                  AND EXISTS (
+                      SELECT 1
+                      FROM unnest(tl.trainee_id) AS tid
+                      WHERE LOWER(TRIM(tid)) = LOWER(TRIM(${traineeParam}))
+                  )
+            )
         )
     )`;
 
@@ -548,6 +575,88 @@ const migrateCourseMapping = async (requester, mappingId, input) => {
     }
 };
 
+const listAssignedCustomCourses = async (requester) => {
+    requireRole(requester, [ROLES.TRAINEE]);
+    const centreId = requireInstitution(requester);
+    try {
+        const result = await client.query(
+            `SELECT cm.mapping_id AS certificate_id,
+                    COALESCE(NULLIF(TRIM(cm.course_name), ''), cm.course_type, 'Custom Course') AS certificate_name,
+                    NULL::text AS curiculum_id,
+                    'custom'::text AS course_kind,
+                    cm.owner_scope,
+                    cm.owner_centre_id,
+                    cm.created_at AS updated_at,
+                    'custom_course'::text AS source_type,
+                    cm.description,
+                    cm.doctor_name,
+                    c.cluster_name,
+                    cm.course_options,
+                    cmp.certificate_name AS tagged_certificate_name,
+                    cmp.unit_name AS tagged_unit_name
+             FROM public.course_mapping cm
+             LEFT JOIN public.clusters c ON c.cluster_id = cm.cluster_id
+             LEFT JOIN public.course_mapping_placements cmp ON cmp.mapping_id = cm.mapping_id
+             WHERE cm.module_name = 'Custom Course'
+               AND cm.owner_scope = 'institution'
+               AND cm.owner_centre_id = $1
+               AND (
+                   (
+                       jsonb_typeof(cm.student_ids) = 'array'
+                       AND jsonb_array_length(cm.student_ids) > 0
+                       AND EXISTS (
+                           SELECT 1
+                           FROM jsonb_array_elements_text(cm.student_ids) AS student(value)
+                           WHERE LOWER(TRIM(student.value)) = LOWER(TRIM($2))
+                       )
+                       AND (
+                           cm.batch_id IS NULL
+                           OR EXISTS (
+                               SELECT 1
+                               FROM batch_people_data bpd
+                               WHERE LOWER(TRIM(bpd.user_id)) = LOWER(TRIM($2))
+                                 AND cm.batch_id = ANY(bpd.batch_id)
+                           )
+                       )
+                   )
+                   OR (
+                       (
+                           cm.student_ids IS NULL
+                           OR jsonb_typeof(cm.student_ids) <> 'array'
+                           OR jsonb_array_length(cm.student_ids) = 0
+                       )
+                       AND cm.batch_id IS NOT NULL
+                       AND EXISTS (
+                           SELECT 1
+                           FROM batch_people_data bpd
+                           WHERE LOWER(TRIM(bpd.user_id)) = LOWER(TRIM($2))
+                             AND cm.batch_id = ANY(bpd.batch_id)
+                       )
+                   )
+               )
+             ORDER BY certificate_name`,
+            [centreId, requester.user_mail]
+        );
+        return result.rows;
+    } catch (error) {
+        // Older databases without custom course cluster/placement tables/columns should still list certificate courses.
+        if (error && (error.code === '42P01' || error.code === '42703')) {
+            return [];
+        }
+        throw error;
+    }
+};
+
+const listAllAssignedCourses = async (requester) => {
+    const [certCourses, customCourses] = await Promise.all([
+        listEffectiveCourses(requester),
+        listAssignedCustomCourses(requester)
+    ]);
+    return [...certCourses, ...customCourses].sort((a, b) =>
+        String(a.certificate_name || '').localeCompare(String(b.certificate_name || ''))
+    );
+};
+
 module.exports = {
     COURSE_KINDS,
     PUBLICATION_STATES,
@@ -555,6 +664,8 @@ module.exports = {
     createCourse,
     listCourses,
     listEffectiveCourses,
+    listAssignedCustomCourses,
+    listAllAssignedCourses,
     updateCourse,
     setPublication,
     setInstitutionAccess,
