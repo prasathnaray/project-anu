@@ -45,6 +45,7 @@ function ContentAccess() {
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ name: '', courseKind: isSuperAdmin ? 'specialized' : 'institution', curriculumId: '' });
   const [assignmentCourse, setAssignmentCourse] = useState(null);
+  const [selectedCustomCourse, setSelectedCustomCourse] = useState(null);
   const [assignment, setAssignment] = useState(emptyAssignment);
   const [distribution, setDistribution] = useState({});
   const [reviewInstitution, setReviewInstitution] = useState({});
@@ -237,16 +238,28 @@ function ContentAccess() {
           <div className="mt-5 bg-white border rounded-lg shadow-sm overflow-hidden">
             {loading ? <div className="p-8 text-center text-gray-500">Loading courses…</div> : courses.length === 0 ? <div className="p-8 text-center text-gray-500">No courses are currently available.</div> : (
               <div className="divide-y">
-                {courses.map((course) => {
+                {courses.map((course, idx) => {
+                  const isCustomCourse = course.source_type === 'custom_course';
                   const currentDistribution = distribution[course.certificate_id] || { mode: course.visibility_mode, institutionIds: course.institution_ids || [] };
-                  return <div key={course.certificate_id} className="p-4">
+                  return <div key={`${course.source_type || 'certificate'}-${course.certificate_id}-${idx}`} className="p-4">
                     <div className="flex flex-wrap justify-between gap-4">
                       <div>
                         <div className="font-semibold text-gray-800">{course.certificate_name}</div>
-                        <div className="text-xs text-gray-500 mt-1 uppercase tracking-wide">{course.course_kind} · {course.publication_status || 'published'} · {course.owner_scope}</div>
+                        <div className="text-xs text-gray-500 mt-1 uppercase tracking-wide">
+                          {isCustomCourse
+                            ? `custom · assigned · ${course.owner_scope || 'institution'}${course.cluster_name ? ` · ${course.cluster_name}` : ''}`
+                            : `${course.course_kind} · ${course.publication_status || 'published'} · ${course.owner_scope}`}
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        {role === 103 && <button onClick={() => navigate(`/cert-course/${course.certificate_id}`)} className="border px-3 py-1.5 rounded flex items-center gap-1">Open <ChevronRight size={15} /></button>}
+                        {role === 103 && (
+                          <button
+                            onClick={() => (isCustomCourse ? setSelectedCustomCourse(course) : navigate(`/cert-course/${course.certificate_id}`))}
+                            className="border px-3 py-1.5 rounded flex items-center gap-1"
+                          >
+                            Open <ChevronRight size={15} />
+                          </button>
+                        )}
                         {[101, 102].includes(role) && course.publication_status === 'published' && <button onClick={() => openAssignments(course)} className="border px-3 py-1.5 rounded">Assignments</button>}
                         {isEditor && (isSuperAdmin || course.can_edit) && <>
                           {course.publication_status !== 'published' && <button onClick={() => changeState(course, 'publish')} className="bg-[#8DC63F] text-white px-3 py-1.5 rounded">Publish</button>}
@@ -309,6 +322,47 @@ function ContentAccess() {
 
       {showCreate && <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"><form onSubmit={createNewCourse} className="bg-white rounded-lg shadow-xl p-5 w-full max-w-lg"><div className="flex justify-between"><h2 className="font-semibold">Create course</h2><button type="button" onClick={() => setShowCreate(false)}><X /></button></div><div className="space-y-4 mt-5"><input className="w-full border rounded px-3 py-2" placeholder="Course name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />{isSuperAdmin && <select className="w-full border rounded px-3 py-2" value={form.courseKind} onChange={(e) => setForm({ ...form, courseKind: e.target.value })}><option value="core">Core / preset</option><option value="specialized">Specialized</option></select>}<input className="w-full border rounded px-3 py-2" placeholder="Existing curriculum UUID (optional)" value={form.curriculumId} onChange={(e) => setForm({ ...form, curriculumId: e.target.value })} /><button className="w-full bg-[#8DC63F] text-white py-2 rounded">Create draft</button></div></form></div>}
 
+      {selectedCustomCourse && (
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl p-5 w-full max-w-lg">
+            <div className="flex justify-between items-start gap-4">
+              <div>
+                <h2 className="font-semibold text-gray-800">{selectedCustomCourse.certificate_name}</h2>
+                <p className="text-xs text-gray-500 mt-1 uppercase tracking-wide">
+                  Custom Course{selectedCustomCourse.cluster_name ? ` · ${selectedCustomCourse.cluster_name}` : ''}
+                </p>
+              </div>
+              <button onClick={() => setSelectedCustomCourse(null)}><X /></button>
+            </div>
+            <div className="mt-4 space-y-2 text-sm text-gray-700">
+              {selectedCustomCourse.description && <p>{selectedCustomCourse.description}</p>}
+              {selectedCustomCourse.doctor_name && <div><span className="font-medium">Instructor / Doctor:</span> {selectedCustomCourse.doctor_name}</div>}
+              {Array.isArray(selectedCustomCourse.course_options) && selectedCustomCourse.course_options.length > 0 && (
+                <div><span className="font-medium">Modules:</span> {selectedCustomCourse.course_options.join(', ')}</div>
+              )}
+              {selectedCustomCourse.tagged_unit_name && (
+                <div>
+                  <span className="font-medium">Placed under:</span> {selectedCustomCourse.tagged_certificate_name || 'BTC'} · {selectedCustomCourse.tagged_unit_name}
+                </div>
+              )}
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              {selectedCustomCourse.tagged_unit_name && (
+                <button
+                  onClick={() => {
+                    setSelectedCustomCourse(null);
+                    navigate('/my-learning');
+                  }}
+                  className="bg-[#8DC63F] text-white px-4 py-2 rounded text-sm"
+                >
+                  Open in My Learning
+                </button>
+              )}
+              <button onClick={() => setSelectedCustomCourse(null)} className="border px-4 py-2 rounded text-sm">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
       {assignmentCourse && <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"><div className="bg-white rounded-lg shadow-xl p-5 w-full max-w-3xl max-h-[85vh] overflow-auto"><div className="flex justify-between"><div><h2 className="font-semibold">Assignments</h2><p className="text-sm text-gray-500">{assignmentCourse.certificate_name}</p></div><button onClick={() => setAssignmentCourse(null)}><X /></button></div><div className="grid md:grid-cols-2 gap-6 mt-5"><div><h3 className="font-medium mb-2">Batches</h3>{batches.map((batch) => <label key={batch.batch_id} className="flex gap-2 py-1 text-sm"><input type="checkbox" checked={assignment.batchIds.includes(batch.batch_id)} onChange={() => toggle('batchIds', batch.batch_id)} />{batch.batch_name}</label>)}</div><div><h3 className="font-medium mb-2">Individual overrides</h3>{trainees.map((trainee) => <div key={trainee.user_email} className="border-b py-2 text-sm"><div>{trainee.user_name} <span className="text-gray-400">{trainee.user_email}</span></div><div className="flex gap-4 mt-1"><label><input type="checkbox" checked={assignment.assignedTraineeIds.includes(trainee.user_email)} onChange={() => { toggle('assignedTraineeIds', trainee.user_email); if (assignment.excludedTraineeIds.includes(trainee.user_email)) toggle('excludedTraineeIds', trainee.user_email); }} /> Add</label><label><input type="checkbox" checked={assignment.excludedTraineeIds.includes(trainee.user_email)} onChange={() => { toggle('excludedTraineeIds', trainee.user_email); if (assignment.assignedTraineeIds.includes(trainee.user_email)) toggle('assignedTraineeIds', trainee.user_email); }} /> Exclude</label></div></div>)}</div></div><button onClick={saveAssignments} className="mt-5 bg-[#8DC63F] text-white px-4 py-2 rounded flex gap-2"><Check size={17} />Save assignments</button></div></div>}
     </div>
   );

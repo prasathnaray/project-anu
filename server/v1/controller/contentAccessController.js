@@ -22,7 +22,7 @@ const handle = (operation, successStatus = 200) => async (req, res) => {
 
 const createCourse = handle((req) => contentAccess.createCourse(req.user, req.body), 201);
 const listCourses = handle((req) => contentAccess.listCourses(req.user, req.query.view));
-const listMyCourses = handle((req) => contentAccess.listEffectiveCourses(req.user));
+const listMyCourses = handle((req) => contentAccess.listAllAssignedCourses(req.user));
 const updateCourse = handle((req) => contentAccess.updateCourse(req.user, req.params.courseId, req.body));
 const publishCourse = handle((req) => contentAccess.setPublication(req.user, req.params.courseId, 'published'));
 const archiveCourse = handle((req) => contentAccess.setPublication(req.user, req.params.courseId, 'archived'));
