@@ -1,7 +1,7 @@
 const client = require('../utils/conn.js');
 const {startVolumeConversion} = require('../utils/startPythonProcess.js');
 const { ROLES, COURSE_EDITOR_ROLES } = require('../Auth/authorization.js');
-const { volumeAccessScope, volumeUploaderScope } = require('../Auth/volumeAuthorization.js');
+const { volumeAccessScope, volumeReadScope, volumeUploaderScope } = require('../Auth/volumeAuthorization.js');
 
 const denied = (message) => ({ status: 'Forbidden', code: 403, message });
 const visibleVolumeRows = (requester, rows) => {
@@ -275,7 +275,7 @@ const VolumeApprovalModel = (requester, status_approval, volume_id) => {
 
 const getVolumeInstructorViewModel = (requester) => {
     return new Promise((resolve, reject) => {
-        const scope = volumeAccessScope(requester);
+        const scope = volumeReadScope(requester);
         if (!scope) return resolve(denied('You do not have permission to view uploaded volumes.'));
         
         // Build query based on role
@@ -295,6 +295,7 @@ const getVolumeInstructorViewModel = (requester) => {
                 v.animated_volume,
                 v.volume_file,
                 v.added_by,
+                v.uploader_role,
                 v.approver_id,
                 vcl.started_at,
                 v.created_at,

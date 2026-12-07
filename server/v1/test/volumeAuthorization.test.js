@@ -79,3 +79,55 @@ test('stored uploader role keeps the instructor exception stable after account r
     const historicalInstructorUpload = volume('promoted-user@example.test', ROLES.TUTOR, 'centre-a');
     assert.equal(canManageVolume(admin, historicalInstructorUpload), true);
 });
+
+{
+    const nodeTest = require('node:test');
+    const nodeAssert = require('node:assert/strict');
+    const { volumeReadScope } = require('../Auth/volumeAuthorization');
+
+    nodeTest('volumeReadScope lets Super Admin view all volumes', () => {
+        nodeAssert.deepEqual(
+            volumeReadScope({ user_mail: 'super@example.test', role: 99 }),
+            { clause: '1=1', params: [] }
+        );
+    });
+
+    nodeTest('volumeReadScope lets instructors and institution admins see own, centre, and default volumes', () => {
+        const tutorScope = volumeReadScope(
+            { user_mail: 'tutor@example.test', role: 102, centre_id: 'centre-1' },
+            'v',
+            1
+        );
+        const adminScope = volumeReadScope(
+            { user_mail: 'admin@example.test', role: 101, centre_id: 'centre-1' },
+            'v',
+            1
+        );
+
+        nodeAssert.deepEqual(tutorScope.params, ['tutor@example.test', 'centre-1']);
+        nodeAssert.match(tutorScope.clause, /v\.added_by = \$1/);
+        nodeAssert.match(tutorScope.clause, /v\.owner_scope = 'institution' AND v\.owner_centre_id = \$2/);
+        nodeAssert.match(tutorScope.clause, /v\.owner_scope = 'super_admin'/);
+        nodeAssert.match(tutorScope.clause, /v\.owner_centre_id IS NULL/);
+
+        nodeAssert.deepEqual(adminScope.params, ['admin@example.test', 'centre-1']);
+        nodeAssert.equal(
+            adminScope.clause.replace('admin@example.test', ''),
+            tutorScope.clause.replace('tutor@example.test', '')
+        );
+    });
+
+    nodeTest('volumeReadScope without centre_id still allows own and default volumes and blocks non-editors', () => {
+        const noCentreTutor = volumeReadScope(
+            { user_mail: 'tutor@example.test', role: 102 },
+            'v',
+            2
+        );
+        nodeAssert.deepEqual(noCentreTutor.params, ['tutor@example.test']);
+        nodeAssert.match(noCentreTutor.clause, /v\.added_by = \$2/);
+        nodeAssert.match(noCentreTutor.clause, /v\.owner_scope = 'super_admin'/);
+
+        nodeAssert.equal(volumeReadScope({ user_mail: 'trainee@example.test', role: 103 }), null);
+        nodeAssert.equal(volumeReadScope(null), null);
+    });
+}

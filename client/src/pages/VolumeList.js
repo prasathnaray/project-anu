@@ -40,6 +40,8 @@ function VolumeList() {
   const token = localStorage.getItem('user_token');
   const decoded = jwtDecode(token);
   const userRole = Number(decoded.role);
+  const isTutor = userRole === 102;
+  const currentUserEmail = String(decoded?.user_mail || decoded?.email || '').trim().toLowerCase();
   const fileInputRef = React.useRef(null);
   const [volumeFiles, setVolumeFiles] = useState([]);
   const [anchorEl, setAnchorEl] = useState(null);
@@ -105,6 +107,7 @@ function VolumeList() {
   const [anatomyFilter, setAnatomyFilter] = useState('all');
   const [approvalFilter, setApprovalFilter] = useState('all');
   const [conversionFilter, setConversionFilter] = useState('all');
+  const [uploaderFilter, setUploaderFilter] = useState('all');
   const [timeSort, setTimeSort] = useState('latest');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(DEFAULT_ROWS_PER_PAGE);
@@ -416,7 +419,13 @@ function VolumeList() {
       conversionFilter === 'all' ||
       conversionFilter === conversionStatus;
 
-    return matchesSearch && matchesAnatomy && matchesApproval && matchesConversion;
+    const matchesUploader =
+      uploaderFilter === 'all' ||
+      (uploaderFilter === 'me' && Boolean(currentUserEmail) && String(volume.added_by || '').trim().toLowerCase() === currentUserEmail) ||
+      (uploaderFilter === 'instructor' && Number(volume.uploader_role) === 102) ||
+      (uploaderFilter === 'admin' && Number(volume.uploader_role) !== 102);
+
+    return matchesSearch && matchesAnatomy && matchesApproval && matchesConversion && matchesUploader;
   }).sort((a, b) => {
     const first = Date.parse(a.created_at);
     const second = Date.parse(b.created_at);
@@ -773,7 +782,7 @@ function VolumeList() {
           </div>
           <div className="m-5 bg-white border-b">
             <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5 md:flex-1">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6 md:flex-1">
                 <TextField
                   fullWidth
                   size="small"
@@ -832,6 +841,25 @@ function VolumeList() {
                   <MenuItem value="completed">Completed</MenuItem>
                   <MenuItem value="converting">Converting</MenuItem>
                   <MenuItem value="pending">Pending</MenuItem>
+                </TextField>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="Uploaded by"
+                  value={uploaderFilter}
+                  onChange={(e) => {
+                    setUploaderFilter(e.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <MenuItem value="all">All Volumes</MenuItem>
+                  <MenuItem value="admin">Uploaded by Admin</MenuItem>
+                  {isTutor ? (
+                    <MenuItem value="me">Uploaded by Me</MenuItem>
+                  ) : (
+                    <MenuItem value="instructor">Uploaded by Instructor</MenuItem>
+                  )}
                 </TextField>
               </div>
               <button
