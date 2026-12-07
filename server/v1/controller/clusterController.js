@@ -14,6 +14,15 @@ const { signAsset, uploadAsset } = require('../utils/storageAdapter');
 const { hydrateStorageFields } = require('../utils/hydrateStorageFields');
 const path = require('path');
 const { assertVolumeEditableModel } = require('../model/Volumem');
+const {
+    notifyAdminOfInstructorAction,
+    listAdminNotifications,
+    markAdminNotificationRead,
+    markAllAdminNotificationsRead
+} = require('../model/adminNotificationsm');
+const { HttpError } = require('../Auth/authorization');
+const { volRecordingC } = require('./volumeController');
+const client = require('../utils/conn');
 
 const contentBucket = () => process.env.PRIVATE_CONTENT_BUCKET || process.env.BUCKET_NAME;
 const ownerPrefix = (requester, volume = null) => {
@@ -144,6 +153,14 @@ const getClusterRecordingDownloadController = async (req, res) => {
             : (Array.isArray(files) ? files[index] : null);
         if (!reference) return res.status(404).json({ message: 'File reference not found.' });
         const signedUrl = await signAsset(reference, { downloadName: `${recordingId}_${fileType}.bin` });
+        await notifyAdminOfInstructorAction(req.user, {
+            eventType: 'cluster_file_downloaded',
+            title: 'Cluster recording file downloaded',
+            message: `Instructor ${req.user.user_mail} downloaded ${fileType} file from cluster ${clusterId} (recording ${recordingId}).`,
+            entityType: 'cluster',
+            entityId: clusterId,
+            metadata: { cluster_id: clusterId, recording_id: recordingId, file_type: fileType, file_index: index }
+        });
         return res.status(200).json({
             url: signedUrl,
             filename: `${recordingId}_${fileType}.bin`
@@ -202,9 +219,6 @@ const deleteClusterController = async (req, res) => {
         return res.status(500).json({ code: 500, status: 'Error', message: err.message });
     }
 };
-
-const { volRecordingC } = require('./volumeController');
-const client = require('../utils/conn');
 
 const uploadClusterRecordingController = async (req, res) => {
     try {
@@ -452,6 +466,38 @@ const replaceClusterRecordingController = async (req, res) => {
     }
 };
 
+const getAdminNotificationsController = async (req, res) => {
+    try {
+        const data = await listAdminNotifications(req.user);
+        res.set('Cache-Control', 'no-store');
+        return res.status(200).json({ code: 200, status: 'Success', data });
+    } catch (err) {
+        const status = err instanceof HttpError ? err.statusCode : 500;
+        if (status === 500) console.error('getAdminNotificationsController error:', err);
+        return res.status(status).json({ code: status, message: status === 500 ? 'Unable to load notifications.' : err.message });
+    }
+};
+
+const markAdminNotificationReadController = async (req, res) => {
+    try {
+        const data = await markAdminNotificationRead(req.user, req.params.notification_id);
+        return res.status(200).json({ code: 200, status: 'Success', data });
+    } catch (err) {
+        const status = err instanceof HttpError ? err.statusCode : 500;
+        return res.status(status).json({ code: status, message: status === 500 ? 'Unable to update notification.' : err.message });
+    }
+};
+
+const markAllAdminNotificationsReadController = async (req, res) => {
+    try {
+        const data = await markAllAdminNotificationsRead(req.user);
+        return res.status(200).json({ code: 200, status: 'Success', data });
+    } catch (err) {
+        const status = err instanceof HttpError ? err.statusCode : 500;
+        return res.status(status).json({ code: status, message: status === 500 ? 'Unable to update notifications.' : err.message });
+    }
+};
+
 module.exports = {
     getClustersController,
     getClusterByIdController,
@@ -464,5 +510,8 @@ module.exports = {
     updateClusterController,
     deleteClusterController,
     getClusterTutorsController,
-    transformClusterVolumeController
+    transformClusterVolumeController,
+    getAdminNotificationsController,
+    markAdminNotificationReadController,
+    markAllAdminNotificationsReadController
 };

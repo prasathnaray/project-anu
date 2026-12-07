@@ -39,7 +39,7 @@ const storage = {
     },
     _removeFile(_req, file, callback) { fs.unlink(file.path, callback); }
 };
-const receive = multer({ storage, limits: { fileSize: MAX_FILE_BYTES + 1, files: 61, fields: 8, fieldSize: 8192 },
+const receive = multer({ storage, limits: { fileSize: MAX_FILE_BYTES + 1, files: 91, fields: 8, fieldSize: 8192 },
     fileFilter(_req, file, callback) {
         callback(aliases[file.fieldname] ? null : new multer.MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname), true);
     }

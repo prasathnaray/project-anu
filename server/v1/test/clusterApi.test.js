@@ -110,6 +110,30 @@ test('create generates its own ID and commits on one dedicated connection', asyn
     assert.ok(released);
 });
 
+test('tutors can create center clusters and notify admin', async () => {
+    queries.length = 0;
+    const calls = [];
+    let released = false;
+    mockClient.connect = async () => ({
+        query: async (sql, params) => {
+            calls.push({ sql, params });
+            return { rows: /RETURNING cluster_id/.test(sql) ? [{ cluster_id: params[0] }] : [] };
+        },
+        release: () => { released = true; }
+    });
+    const result = await createClusterModel(
+        { user_mail: 'tutor@example.test', role: 102, centre_id: 'institution-a' },
+        { cluster_name: 'Tutor cluster', planes: ['Transthalamic plane'], measurements: ['BPD'] }
+    );
+    assert.equal(result.code, 200);
+    const insert = calls.find(({ sql }) => /INSERT INTO public\.clusters/.test(sql));
+    assert.equal(insert.params[5], 'institution');
+    assert.equal(insert.params[6], 'institution-a');
+    assert.equal(insert.params[7], 'tutor@example.test');
+    assert.ok(queries.some(({ sql }) => /INSERT INTO public\.admin_activity_notifications/.test(sql)));
+    assert.ok(released);
+});
+
 test('role 101 can read institution-scoped clusters', async () => {
     queries.length = 0;
     const result = await getClustersModel({
@@ -124,7 +148,7 @@ test('role 101 can read institution-scoped clusters', async () => {
     assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111']);
 });
 
-test('tutors can read only assigned clusters in their center, while trainees cannot', async () => {
+test('tutors can read all clusters in their center and default/super_admin clusters, while trainees cannot', async () => {
     queries.length = 0;
     const result = await getClustersModel({
         role: 102,
@@ -134,8 +158,23 @@ test('tutors can read only assigned clusters in their center, while trainees can
 
     assert.equal(result.code, 200);
     const select = queries.find(({ sql }) => /GROUP BY c\.cluster_id/.test(sql));
-    assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111', 'tutor@example.test']);
-    assert.match(select.sql, /EXISTS \(SELECT 1 FROM public\.cluster_tutors/);
+    assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111']);
+    assert.match(select.sql, /c\.owner_centre_id = \$1/);
+    assert.match(select.sql, /c\.owner_scope = 'super_admin'/);
+    assert.match(select.sql, /c\.owner_centre_id IS NULL/);
+    assert.match(select.sql, /AS created_by_name/);
+    assert.match(select.sql, /'added_by'/);
+
+    queries.length = 0;
+    const unscopedTutor = await getClustersModel({
+        role: 102,
+        user_mail: 'tutor@example.test',
+        centre_id: null
+    });
+    assert.equal(unscopedTutor.code, 200);
+    const defaultSelect = queries.find(({ sql }) => /GROUP BY c\.cluster_id/.test(sql));
+    assert.deepEqual(defaultSelect.params, []);
+    assert.match(defaultSelect.sql, /c\.owner_centre_id IS NULL/);
 
     const trainee = await getClustersModel({
         role: 103,
@@ -146,9 +185,40 @@ test('tutors can read only assigned clusters in their center, while trainees can
     assert.equal(trainee.code, 403);
 });
 
-test('tutors cannot edit or delete assigned clusters', async () => {
+test('tutors can edit center clusters and notify admin with details of what changed, but cannot delete clusters', async () => {
+    queries.length = 0;
+    const calls = [];
+    mockClient.connect = async () => ({
+        query: async (sql, params) => {
+            calls.push({ sql, params });
+            if (/SELECT cluster_id/.test(sql)) {
+                return {
+                    rows: [{
+                        cluster_id: 'cluster-a',
+                        cluster_name: 'Cluster A',
+                        fetal_presentation: 'Cephalic_left',
+                        planes: ['Plane 1'],
+                        measurements: ['BPD'],
+                        owner_scope: 'institution',
+                        owner_centre_id: 'institution-a'
+                    }]
+                };
+            }
+            return { rows: [] };
+        },
+        release: () => {}
+    });
     const tutor = { role: 102, centre_id: 'institution-a', user_mail: 'tutor@example.test' };
-    assert.equal((await updateClusterModel(tutor, 'cluster-a', { cluster_name: 'Changed' })).code, 403);
+    const updated = await updateClusterModel(tutor, 'cluster-a', {
+        cluster_name: 'Cluster B',
+        planes: ['Plane 1', 'Plane 2'],
+        measurements: ['HC']
+    });
+    assert.equal(updated.code, 200);
+    assert.ok(calls.some(({ sql }) => /updated_by = \$6/.test(sql)));
+    const notifInsert = queries.find(({ sql }) => /INSERT INTO public\.admin_activity_notifications/.test(sql));
+    assert.ok(notifInsert);
+    assert.match(notifInsert.params[7], /Changed: cluster name \("Cluster A" → "Cluster B"\); planes \(added Plane 2\); measurements \(added HC; removed BPD\)/);
     const { deleteClusterModel } = require('../model/clusterModel');
     assert.equal((await deleteClusterModel(tutor, 'cluster-a')).code, 403);
 });
@@ -199,16 +269,16 @@ test('assigned tutor transform creates a new linked volume and preserves the sou
     }
 });
 
-test('unassigned tutor transform does not create a volume', async () => {
+test('tutor transform rejects clusters or volumes outside the center', async () => {
     const calls = [];
     mockClient.connect = async () => ({
         query: async (sql, params) => { calls.push({ sql, params }); return { rows: [] }; },
         release: () => {}
     });
-    const result = await transformClusterVolumeModel({ role: 102, centre_id: 'institution-a', user_mail: 'other@example.test' },
+    const result = await transformClusterVolumeModel({ role: 102, centre_id: 'institution-b', user_mail: 'other@example.test' },
         'cluster-a', '11111111-1111-1111-1111-111111111111');
     assert.equal(result.code, 404);
-    assert.ok(calls.some(({ sql }) => /JOIN public\.cluster_tutors/.test(sql)));
+    assert.ok(calls.some(({ sql }) => /c\.owner_centre_id = \$3/.test(sql)));
     assert.ok(!calls.some(({ sql }) => /INSERT INTO public\.volumes/.test(sql)));
     assert.equal(calls.at(-1).sql, 'ROLLBACK');
 });
@@ -256,4 +326,40 @@ test('role 101 can fetch isolated recording counts for clusters', async () => {
     assert.equal(result.code, 200);
     const select = queries.find(({ sql }) => /c\.owner_centre_id = \$1/.test(sql));
     assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111']);
+});
+
+test('admin notifications record instructor cluster/download actions scoped by centre and admins can list and mark read', async () => {
+    const {
+        notifyAdminOfInstructorAction,
+        listAdminNotifications,
+        markAdminNotificationRead,
+        markAllAdminNotificationsRead
+    } = require('../model/adminNotificationsm');
+
+    queries.length = 0;
+    const ignored = await notifyAdminOfInstructorAction(
+        { role: 101, user_mail: 'admin@example.test', centre_id: 'centre-a' },
+        { eventType: 'cluster_updated', message: 'Should not notify for admin action' }
+    );
+    assert.equal(ignored, null);
+    assert.equal(queries.length, 0);
+
+    const notificationId = await notifyAdminOfInstructorAction(
+        { role: 102, user_mail: 'tutor@example.test', user_name: 'Dr. Tutor', centre_id: 'centre-a' },
+        { eventType: 'cluster_file_downloaded', title: 'File downloaded', message: 'Tutor downloaded JSON', entityType: 'cluster', entityId: 'cluster-a' }
+    );
+    assert.ok(notificationId);
+    const insertCall = queries.find(({ sql }) => /INSERT INTO public\.admin_activity_notifications/.test(sql));
+    assert.ok(insertCall);
+    assert.equal(insertCall.params[1], 'centre-a');
+    assert.equal(insertCall.params[5], 'cluster_file_downloaded');
+
+    queries.length = 0;
+    await listAdminNotifications({ role: 101, user_mail: 'admin@example.test', centre_id: 'centre-a' });
+    const listCall = queries.find(({ sql }) => /SELECT \* FROM public\.admin_activity_notifications/.test(sql));
+    assert.deepEqual(listCall.params, ['centre-a']);
+
+    await markAdminNotificationRead({ role: 101, user_mail: 'admin@example.test', centre_id: 'centre-a' }, notificationId);
+    await markAllAdminNotificationsRead({ role: 101, user_mail: 'admin@example.test', centre_id: 'centre-a' });
+    assert.ok(queries.some(({ sql }) => /UPDATE public\.admin_activity_notifications\s+SET is_read = true/.test(sql)));
 });

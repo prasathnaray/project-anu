@@ -16,6 +16,7 @@ import {
   DeleteClusterAPI,
   GetClusterRecordingCountsAPI,
   GetClusterRecordingsAPI,
+  DownloadClusterRecordingAPI,
   TransformClusterVolumeAPI,
   UploadClusterRecordingDirectAPI,
   ReplaceClusterRecordingAPI,
@@ -24,6 +25,7 @@ import { MEASUREMENT_OPTIONS, PLANE_OPTIONS } from '../constants/clusterMetadata
 
 const STORAGE_KEY = 'project_anu_cluster_list';
 const COUNTS_STORAGE_KEY = 'project_anu_cluster_rec_counts';
+const isHticTeam = (value) => /htic/i.test(String(value || ''));
 const measurementLabel = (measurement) => measurement === 'FL' ? 'Femur Length' : measurement;
 const splitMetadata = (value) => {
   if (Array.isArray(value)) return value;
@@ -156,8 +158,17 @@ function Cluster() {
     try { return Number(jwtDecode(localStorage.getItem('user_token')).role); }
     catch { return 0; }
   }, []);
+  const currentUserEmail = useMemo(() => {
+    try {
+      const decoded = jwtDecode(localStorage.getItem('user_token'));
+      return String(decoded?.user_mail || decoded?.email || '').trim().toLowerCase();
+    } catch {
+      return '';
+    }
+  }, []);
   const isTutor = role === 102;
   const canAssignTutors = role === 101;
+  const [uploaderFilter, setUploaderFilter] = useState('all');
   const [tutors, setTutors] = useState([]);
   const [assignmentCluster, setAssignmentCluster] = useState(null);
   const [assignmentEmails, setAssignmentEmails] = useState([]);
@@ -168,6 +179,7 @@ function Cluster() {
   const [activityCluster, setActivityCluster] = useState(null);
   const [activityRecordings, setActivityRecordings] = useState([]);
   const [activityLoading, setActivityLoading] = useState(false);
+  const [downloadingActivityKey, setDownloadingActivityKey] = useState('');
   const [transformingVolume, setTransformingVolume] = useState('');
   const [buttonOpen, setButtonOpen] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -290,6 +302,32 @@ function Cluster() {
     }
   };
 
+  const handleDownloadClusterRecording = async (recording, fileType, index = null) => {
+    if (!activityCluster) return;
+    const key = `${recording.recording_id}:${fileType}:${index}`;
+    setDownloadingActivityKey(key);
+    try {
+      const response = await DownloadClusterRecordingAPI(
+        activityCluster.cluster_id,
+        recording.recording_id,
+        fileType,
+        index
+      );
+      const { url, filename } = response.data || {};
+      if (!url) throw new Error('Download link unavailable.');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename || `${recording.recording_id}_${fileType}.bin`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to download recording file.');
+    } finally {
+      setDownloadingActivityKey('');
+    }
+  };
+
   const fetchRecordingCounts = useCallback(async () => {
     try {
       const res = await GetClusterRecordingCountsAPI();
@@ -376,6 +414,14 @@ function Cluster() {
             : (c.volume_name || ''),
           volumes: c.volumes || [],
           tutor_emails: c.tutor_emails || [],
+          owner_scope: c.owner_scope || 'institution',
+          created_by: c.created_by || null,
+          created_by_name: c.created_by_name || null,
+          created_by_role: c.created_by_role || null,
+          updated_by: c.updated_by || null,
+          updated_by_role: c.updated_by_role || null,
+          updated_by_name: c.updated_by_name || null,
+          updated_at: c.updated_at || null,
           created_at: c.created_at,
         }));
         setClusters(mapped);
@@ -423,17 +469,27 @@ function Cluster() {
       );
   }, [volumes]);
 
-  // Filtered clusters based on search
+  // Filtered clusters based on uploader filter and search
   const filteredClusters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return clusters;
-    return clusters.filter((c) =>
-      (c.cluster_id || '').toLowerCase().includes(q) ||
-      (c.cluster_name || '').toLowerCase().includes(q) ||
-      (c.fetal_presentation || '').toLowerCase().includes(q) ||
-      (c.volume_name || '').toLowerCase().includes(q)
-    );
-  }, [clusters, searchQuery]);
+    return clusters.filter((c) => {
+      if (uploaderFilter === 'me') {
+        const creatorEmail = String(c.created_by || '').trim().toLowerCase();
+        if (!currentUserEmail || creatorEmail !== currentUserEmail) return false;
+      } else if (uploaderFilter === 'instructor') {
+        if (Number(c.created_by_role) !== 102) return false;
+      } else if (uploaderFilter === 'admin') {
+        if (Number(c.created_by_role) === 102) return false;
+      }
+      if (!q) return true;
+      return (
+        (c.cluster_id || '').toLowerCase().includes(q) ||
+        (c.cluster_name || '').toLowerCase().includes(q) ||
+        (c.fetal_presentation || '').toLowerCase().includes(q) ||
+        (c.volume_name || '').toLowerCase().includes(q)
+      );
+    });
+  }, [clusters, searchQuery, uploaderFilter, currentUserEmail]);
 
   const pageCount = Math.max(1, Math.ceil(filteredClusters.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -507,7 +563,7 @@ function Cluster() {
         planes: finalPlanes,
         measurements: finalMeasurements,
         volume_ids: clusterForm.selected_volume_ids,
-        tutor_emails: clusterForm.tutor_emails,
+        ...(isTutor ? {} : { tutor_emails: clusterForm.tutor_emails }),
       });
 
       const serverData = res?.data?.data || res?.data;
@@ -523,7 +579,10 @@ function Cluster() {
         fetal_presentation: clusterForm.fetal_presentation,
         planes: finalPlanes,
         measurements: finalMeasurements,
-        tutor_emails: clusterForm.tutor_emails,
+        tutor_emails: isTutor ? [] : clusterForm.tutor_emails,
+        created_by: serverData?.created_by || currentUserEmail || null,
+        created_by_name: serverData?.created_by_name || null,
+        created_by_role: serverData?.created_by_role || role,
         is_new: true,
       };
 
@@ -540,6 +599,7 @@ function Cluster() {
       });
       setOpenAddModal(false);
       toast.success('Cluster added successfully!');
+      fetchData();
     } catch (apiErr) {
       console.error('API create cluster failed:', apiErr);
       toast.error(apiErr.response?.data?.message || 'Failed to create cluster.');
@@ -656,7 +716,7 @@ function Cluster() {
         planes: finalPlanes,
         measurements: finalMeasurements,
         volume_ids: editClusterForm.selected_volume_ids,
-        tutor_emails: editClusterForm.tutor_emails,
+        ...(isTutor ? {} : { tutor_emails: editClusterForm.tutor_emails }),
       });
     } catch (err) {
       console.warn('API update cluster:', err.message);
@@ -688,6 +748,7 @@ function Cluster() {
     setOpenEditModal(false);
     setEditingCluster(null);
     toast.success('Cluster updated successfully!');
+    fetchData();
   };
 
   const clusterVolumesForUpload = useMemo(() => {
@@ -1030,30 +1091,51 @@ function Cluster() {
           {/* Search bar and Add Cluster button */}
           <div className="m-5 bg-white border border-gray-200 rounded-lg shadow-sm">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-b border-gray-100">
-              <div className="w-full sm:w-80">
+              <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                <div className="w-full sm:w-80">
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Search clusters"
+                    placeholder="Search by ID, name, or volume"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setPage(1);
+                    }}
+                    InputProps={{
+                      startAdornment: <Search size={16} className="text-gray-400 mr-2" />,
+                    }}
+                  />
+                </div>
                 <TextField
-                  fullWidth
+                  select
                   size="small"
-                  label="Search clusters"
-                  placeholder="Search by ID, name, or volume"
-                  value={searchQuery}
+                  label="Uploaded by"
+                  value={uploaderFilter}
                   onChange={(e) => {
-                    setSearchQuery(e.target.value);
+                    setUploaderFilter(e.target.value);
                     setPage(1);
                   }}
-                  InputProps={{
-                    startAdornment: <Search size={16} className="text-gray-400 mr-2" />,
-                  }}
-                />
+                  className="w-full sm:w-56"
+                >
+                  <MenuItem value="all">All Clusters</MenuItem>
+                  <MenuItem value="admin">Uploaded by Admin</MenuItem>
+                  {isTutor ? (
+                    <MenuItem value="me">Uploaded by Me</MenuItem>
+                  ) : (
+                    <MenuItem value="instructor">Uploaded by Instructor</MenuItem>
+                  )}
+                </TextField>
               </div>
-              {!isTutor && <button
+              <button
                 type="button"
                 onClick={handleOpenAddModal}
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-[#8DC63F] px-4 py-2.5 text-xs font-semibold text-gray-900 shadow-sm transition-colors hover:bg-[#7cb336] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8DC63F] focus-visible:ring-offset-2"
               >
                 <Plus size={16} aria-hidden="true" />
-                Add Cluster
-              </button>}
+                {isTutor ? 'Create Cluster' : 'Add Cluster'}
+              </button>
             </div>
 
             {/* Clusters Table */}
@@ -1074,21 +1156,21 @@ function Cluster() {
                     <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[110px]">Step Recording</th>
                     <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[125px]">Shadow Recording</th>
                     <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[90px]">Recordings</th>
-                    {!isTutor && <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[90px]">Action</th>}
+                    <th className="py-3.5 px-3 whitespace-nowrap text-center min-w-[90px]">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 text-gray-700">
                   {loading ? (
                     <tr>
-                      <td colSpan={isTutor ? 12 : 14} className="py-10 text-center text-gray-500">
+                      <td colSpan={isTutor ? 13 : 14} className="py-10 text-center text-gray-500">
                         <ClipLoader color="#8DC63F" size={24} />
                         <p className="mt-2 text-xs text-gray-400">Loading clusters…</p>
                       </td>
                     </tr>
                   ) : filteredClusters.length === 0 ? (
                     <tr>
-                      <td colSpan={isTutor ? 12 : 14} className="py-10 text-center text-gray-400">
-                        {isTutor ? 'No clusters have been assigned to you.' : 'No clusters found. Click "Add Cluster" to create one.'}
+                      <td colSpan={isTutor ? 13 : 14} className="py-10 text-center text-gray-400">
+                        {isTutor ? 'No clusters found.' : 'No clusters found. Click "Add Cluster" to create one.'}
                       </td>
                     </tr>
                   ) : (
@@ -1111,7 +1193,18 @@ function Cluster() {
 
                           {/* 2. Cluster Name */}
                           <td className="py-3.5 px-4 font-semibold text-gray-900 align-top min-w-[160px]">
-                            {cluster.cluster_name}
+                            <div>{cluster.cluster_name}</div>
+                            {(cluster.created_by_name || cluster.created_by) && !isHticTeam(cluster.created_by_name || cluster.created_by) && (
+                              <div className="mt-1 text-[11px] font-normal text-gray-500">
+                                Uploaded by {cluster.created_by_name || cluster.created_by}
+                              </div>
+                            )}
+                            {!isTutor && cluster.updated_by && (
+                              <div className="mt-0.5 text-[11px] font-normal text-amber-700">
+                                {Number(cluster.updated_by_role) === 102 ? 'Edited by instructor ' : 'Edited by '}
+                                {cluster.updated_by_name || cluster.updated_by}
+                              </div>
+                            )}
                           </td>
                           {!isTutor && <td className="py-3.5 px-4 align-top text-gray-700">
                             <div>{cluster.tutor_emails?.length ? cluster.tutor_emails.map((email) => tutors.find((t) => t.user_email === email)?.user_name || email).join(', ') : 'No tutor assigned'}</div>
@@ -1207,7 +1300,7 @@ function Cluster() {
                             <div className="flex flex-col gap-1">
                               {volumeIds.length > 0 ? (
                                 volumeIds.map((vId) => {
-                                  const vol = volumes.find((v) => v.volume_id === vId);
+                                  const vol = (cluster.volumes || []).find((v) => v.volume_id === vId) || volumes.find((v) => v.volume_id === vId);
                                   const name = vol?.volume_name || vId;
                                   return (
                                     <div key={vId} className="flex flex-col gap-1">
@@ -1217,7 +1310,11 @@ function Cluster() {
                                     >
                                       {name}
                                     </span>
-                                    {vol?.transformed_by && <span className="text-[11px] text-gray-600">Tutor transform by {vol.transformed_by} · {vol.conversion_completion ? 'Complete' : vol.conversion_process_status ? 'Processing' : 'Pending'}</span>}
+                                    {vol?.transformed_by ? (
+                                      <span className="text-[11px] text-gray-600">Tutor transform by {vol.transformed_by} · {vol.conversion_completion ? 'Complete' : vol.conversion_process_status ? 'Processing' : 'Pending'}</span>
+                                    ) : (vol?.added_by_name || vol?.added_by) && !isHticTeam(vol?.added_by_name || vol?.added_by) ? (
+                                      <span className="text-[11px] text-gray-500">Uploaded by {vol.added_by_name || vol.added_by}</span>
+                                    ) : null}
                                     {isTutor && <button type="button" disabled={Boolean(transformingVolume)} onClick={() => transformVolume(cluster, vol || { volume_id: vId })} className="text-left text-green-700 underline cursor-pointer disabled:opacity-50">{transformingVolume === `${cluster.cluster_id}:${vId}` ? 'Starting…' : 'Transform copy'}</button>}
                                     </div>
                                   );
@@ -1264,27 +1361,30 @@ function Cluster() {
                             </div>
                           </td>
                           {/* Action (Edit & Delete) */}
-                          {!isTutor &&
                           <td className="py-3.5 px-3 align-top text-center min-w-[90px]">
                             <div className="inline-flex items-center justify-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEditModal(cluster)}
-                                className="text-gray-400 hover:text-blue-600 p-1.5 rounded hover:bg-blue-50 transition-colors cursor-pointer"
-                                title="Edit Cluster"
-                              >
-                                <Pencil size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteCluster(cluster.cluster_id)}
-                                className="text-gray-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors cursor-pointer"
-                                title="Delete Cluster"
-                              >
-                                <Trash2 size={15} />
-                              </button>
+                              {(!isTutor || cluster.owner_scope !== 'super_admin') && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditModal(cluster)}
+                                  className="text-gray-400 hover:text-blue-600 p-1.5 rounded hover:bg-blue-50 transition-colors cursor-pointer"
+                                  title="Edit Cluster"
+                                >
+                                  <Pencil size={15} />
+                                </button>
+                              )}
+                              {!isTutor && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCluster(cluster.cluster_id)}
+                                  className="text-gray-400 hover:text-red-600 p-1.5 rounded hover:bg-red-50 transition-colors cursor-pointer"
+                                  title="Delete Cluster"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              )}
                             </div>
-                          </td>}
+                          </td>
                         </tr>
                       );
                     })
@@ -1358,14 +1458,59 @@ function Cluster() {
       </Dialog>
 
       <Dialog open={Boolean(activityCluster)} onClose={() => setActivityCluster(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>{activityCluster?.cluster_name} recordings</DialogTitle>
+        <DialogTitle>{activityCluster?.cluster_name} recordings &amp; activity</DialogTitle>
         <DialogContent dividers>
+          {activityCluster?.updated_by && (
+            <div className="mb-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Last cluster update by <strong>{activityCluster.updated_by_name || activityCluster.updated_by}</strong>
+              {activityCluster.updated_at ? ` · ${new Date(activityCluster.updated_at).toLocaleString()}` : ''}
+            </div>
+          )}
           {activityLoading ? <p>Loading recordings…</p> : activityRecordings.length === 0 ? <p>No recordings yet.</p> :
             activityRecordings.map((recording) => <div key={recording.recording_id} className="border-b py-3 text-sm">
               <div className="font-semibold">{recording.recording_name}</div>
               <div className="text-gray-600">{recording.recording_type} · {recording.volume_name || 'Volume'}</div>
               <div className="text-gray-600">By {recording.creator_name || recording.created_by || 'Unknown'} · {recording.created_at ? new Date(recording.created_at).toLocaleString() : 'Date unavailable'}</div>
               <div className="text-gray-500">{recording.recording_count} JSON · {recording.audio_count} audio · {recording.image_count} images</div>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                {Array.from({ length: Number(recording.recording_count) || 0 }, (_, idx) => {
+                  const key = `${recording.recording_id}:recording:${idx}`;
+                  return (
+                    <button key={key} type="button" disabled={Boolean(downloadingActivityKey)}
+                      onClick={() => handleDownloadClusterRecording(recording, 'recording', idx)}
+                      className="px-2 py-0.5 rounded border border-blue-200 text-blue-700 hover:bg-blue-50 disabled:opacity-50">
+                      {downloadingActivityKey === key ? 'Preparing…' : `JSON ${idx + 1}`}
+                    </button>
+                  );
+                })}
+                {Array.from({ length: Number(recording.audio_count) || 0 }, (_, idx) => {
+                  const key = `${recording.recording_id}:audio:${idx}`;
+                  return (
+                    <button key={key} type="button" disabled={Boolean(downloadingActivityKey)}
+                      onClick={() => handleDownloadClusterRecording(recording, 'audio', idx)}
+                      className="px-2 py-0.5 rounded border border-blue-200 text-blue-700 hover:bg-blue-50 disabled:opacity-50">
+                      {downloadingActivityKey === key ? 'Preparing…' : `Audio ${idx + 1}`}
+                    </button>
+                  );
+                })}
+                {Array.from({ length: Number(recording.image_count) || 0 }, (_, idx) => {
+                  const key = `${recording.recording_id}:image:${idx}`;
+                  return (
+                    <button key={key} type="button" disabled={Boolean(downloadingActivityKey)}
+                      onClick={() => handleDownloadClusterRecording(recording, 'image', idx)}
+                      className="px-2 py-0.5 rounded border border-blue-200 text-blue-700 hover:bg-blue-50 disabled:opacity-50">
+                      {downloadingActivityKey === key ? 'Preparing…' : `Image ${idx + 1}`}
+                    </button>
+                  );
+                })}
+                {recording.has_manifest && (
+                  <button type="button" disabled={Boolean(downloadingActivityKey)}
+                    onClick={() => handleDownloadClusterRecording(recording, 'manifest')}
+                    className="px-2 py-0.5 rounded border border-green-200 text-green-700 hover:bg-green-50 disabled:opacity-50">
+                    {downloadingActivityKey === `${recording.recording_id}:manifest:null` ? 'Preparing…' : 'Manifest'}
+                  </button>
+                )}
+              </div>
             </div>)}
         </DialogContent>
         <DialogActions><button type="button" onClick={() => setActivityCluster(null)}>Close</button></DialogActions>
@@ -1374,7 +1519,7 @@ function Cluster() {
       {/* Add Cluster Modal */}
       <Dialog open={openAddModal} onClose={handleCloseAddModal} maxWidth="sm" fullWidth>
         <DialogTitle className="flex justify-between items-center border-b pb-3">
-          <span className="font-bold text-gray-800 text-base">Add Cluster</span>
+          <span className="font-bold text-gray-800 text-base">{isTutor ? 'Create Cluster' : 'Add Cluster'}</span>
           <button
             type="button"
             onClick={handleCloseAddModal}
@@ -1470,7 +1615,7 @@ function Cluster() {
               </TextField>
             </div>
 
-            <TutorAccessField form={clusterForm} setForm={setClusterForm} tutors={tutors} />
+            {!isTutor && <TutorAccessField form={clusterForm} setForm={setClusterForm} tutors={tutors} />}
             <ClusterMetadataFields form={clusterForm} setForm={setClusterForm} volumes={volumes} />
           </DialogContent>
           <DialogActions className="border-t p-3 px-5">
@@ -1560,7 +1705,7 @@ function Cluster() {
               </TextField>
             </div>
 
-            <TutorAccessField form={editClusterForm} setForm={setEditClusterForm} tutors={tutors} />
+            {!isTutor && <TutorAccessField form={editClusterForm} setForm={setEditClusterForm} tutors={tutors} />}
             <ClusterMetadataFields form={editClusterForm} setForm={setEditClusterForm} volumes={volumes} />
           </DialogContent>
           <DialogActions className="border-t p-3 px-5">

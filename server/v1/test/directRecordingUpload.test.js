@@ -86,14 +86,13 @@ test('preparation accepts a 500 MiB recording asset', async () => {
     assert.equal(res.body.uploads.length, 4);
 });
 
-test('assigned tutor can add a recording to a center cluster, but an unassigned tutor cannot', async () => {
-    const { api, req, state, response } = fixture();
+test('any center tutor can add a recording to a center cluster, while cross-center tutors cannot', async () => {
+    const { api, req, response } = fixture();
     req.user.role = 102;
     const allowed = response();
     await api.prepare(req, allowed);
     assert.equal(allowed.code, 200);
-    assert.ok(state.sql.some(sql => sql.startsWith('SELECT 1 FROM cluster_tutors')));
-    state.assigned = false;
+    req.user.centre_id = 'other-center';
     const denied = response();
     await api.prepare(req, denied);
     assert.equal(denied.code, 404);

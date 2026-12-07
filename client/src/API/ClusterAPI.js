@@ -12,7 +12,14 @@ export const DeleteClusterAPI = (clusterId) => api.delete(`/api/v1/clusters/${cl
 export const GetClusterRecordingCountsAPI = () => api.get('/api/v1/clusters/recording-counts');
 
 export const GetClusterRecordingsAPI = (clusterId) => api.get(`/api/v1/clusters/${clusterId}/recordings`);
+export const DownloadClusterRecordingAPI = (clusterId, recordingId, fileType, index = null) =>
+  api.get(`/api/v1/clusters/${encodeURIComponent(clusterId)}/recordings/${encodeURIComponent(recordingId)}/download`, {
+    params: { file: fileType, ...(fileType === 'manifest' ? {} : { index }) },
+  });
 export const TransformClusterVolumeAPI = (clusterId, volumeId) => api.post(`/api/v1/clusters/${encodeURIComponent(clusterId)}/volumes/${encodeURIComponent(volumeId)}/transform`);
+export const GetAdminNotificationsAPI = () => api.get('/api/v1/admin/notifications');
+export const MarkAdminNotificationReadAPI = (notificationId) => api.patch(`/api/v1/admin/notifications/${encodeURIComponent(notificationId)}/read`);
+export const MarkAllAdminNotificationsReadAPI = () => api.patch('/api/v1/admin/notifications/read-all');
 
 export const UploadClusterRecordingDirectAPI = async (clusterId, recording) => {
   const base = `/api/v1/clusters/${encodeURIComponent(clusterId)}/recordings`;
@@ -72,7 +79,11 @@ export default {
   DeleteClusterAPI,
   GetClusterRecordingCountsAPI,
   GetClusterRecordingsAPI,
+  DownloadClusterRecordingAPI,
   TransformClusterVolumeAPI,
+  GetAdminNotificationsAPI,
+  MarkAdminNotificationReadAPI,
+  MarkAllAdminNotificationsReadAPI,
   UploadClusterRecordingDirectAPI,
   UploadClusterRecordingAPI,
   UploadRecordingAPI,

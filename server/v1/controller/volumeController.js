@@ -4,6 +4,7 @@ const { parseMaternalAge } = require('../utils/maternalAge');
 const { randomUUID } = require('crypto');
 const { uploadAsset, signAsset, signAssets, parseReference } = require('../utils/storageAdapter');
 const { hydrateStorageFields } = require('../utils/hydrateStorageFields');
+const { notifyAdminOfInstructorAction } = require('../model/adminNotificationsm');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const contentBucket = () => process.env.PRIVATE_CONTENT_BUCKET || process.env.BUCKET_NAME;
 const ownerPrefix = (requester, volume = null) => {
@@ -13,7 +14,7 @@ const ownerPrefix = (requester, volume = null) => {
 };
 const safeName = (name) => path.basename(name).replace(/[^a-zA-Z0-9._-]/g, '_');
 const isUuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-const sendDownloadLink = async (res, reference, fileType, fallbackName) => {
+const sendDownloadLink = async (res, reference, fileType, fallbackName, onReady = null) => {
     if (!reference) return res.status(404).json({ message: 'File is not available for download.' });
     const parsed = parseReference(reference, contentBucket());
     if (!parsed) return res.status(404).json({ message: 'File is not available for download.' });
@@ -23,6 +24,9 @@ const sendDownloadLink = async (res, reference, fileType, fallbackName) => {
         defaultSourceBucket: contentBucket(), downloadName: filename
     });
     if (!url) return res.status(404).json({ message: 'File is not available for download.' });
+    if (typeof onReady === 'function') {
+        await onReady(filename);
+    }
     res.set('Cache-Control', 'no-store');
     return res.status(200).json({ url, filename, fileType });
 };
@@ -244,7 +248,16 @@ const getVolumeDownloadController = async (req, res) => {
                 ? (volume.conversion_completion ? volume.output_file : null)
                 : volume.placed_url;
         const isJson = fileType === 'json' || fileType === 'placement';
-        return sendDownloadLink(res, reference, fileType, `${volumeId}.${isJson ? 'json' : 'bin'}`);
+        return sendDownloadLink(res, reference, fileType, `${volumeId}.${isJson ? 'json' : 'bin'}`, (filename) =>
+            notifyAdminOfInstructorAction(req.user, {
+                eventType: 'volume_file_downloaded',
+                title: 'Volume file downloaded',
+                message: `Instructor ${req.user.user_mail} downloaded ${fileType} file (${filename}) from volume ${volumeId}.`,
+                entityType: 'volume',
+                entityId: volumeId,
+                metadata: { volume_id: volumeId, file_type: fileType, filename }
+            })
+        );
     } catch (error) {
         return sendDownloadError(res, error);
     }
@@ -288,7 +301,16 @@ const getVolumeRecordingDownloadController = async (req, res) => {
         const reference = fileType === 'manifest'
             ? recording.manifest_file
             : (Array.isArray(files) ? files[index] : null);
-        return sendDownloadLink(res, reference, fileType, `${recordingId}_${fileType}.bin`);
+        return sendDownloadLink(res, reference, fileType, `${recordingId}_${fileType}.bin`, (filename) =>
+            notifyAdminOfInstructorAction(req.user, {
+                eventType: 'volume_recording_downloaded',
+                title: 'Recording file downloaded',
+                message: `Instructor ${req.user.user_mail} downloaded ${fileType} file (${filename}) from recording ${recordingId}.`,
+                entityType: 'volume',
+                entityId: volumeId,
+                metadata: { volume_id: volumeId, recording_id: recordingId, file_type: fileType, file_index: index, filename }
+            })
+        );
     } catch (error) {
         return sendDownloadError(res, error);
     }

@@ -892,6 +892,11 @@ import Profile from "../pages/Profile";
 import { logoutCurrentSession } from '../API/sessionAPI';
 import GetVolumeData from '../API/getVolumeData';
 import { GetQueriesAPI } from '../API/GetQueriesAPI';
+import {
+  GetAdminNotificationsAPI,
+  MarkAdminNotificationReadAPI,
+  MarkAllAdminNotificationsReadAPI,
+} from '../API/ClusterAPI';
 import clearLocalSession from '../Auth/clearLocalSession';
 
 function NavBar() {
@@ -924,6 +929,7 @@ function NavBar() {
 
   const getNotificationId = (notification) => {
     const id =
+      notification.notification_id ??
       notification.query_id ??
       notification.course_id ??
       notification.target_learning_id ??
@@ -1041,7 +1047,7 @@ function NavBar() {
       const role = Number(tokenRes?.role);
       const token = localStorage.getItem("user_token");
       const emptyResult = { data: [], count: 0 };
-      const [courseRes, traineeRes, volumeRes, queryRes] = await Promise.all([
+      const [courseRes, traineeRes, volumeRes, queryRes, clusterActivityRes] = await Promise.all([
         // Unread course assignments (handled via API)
         Promise.resolve(emptyResult),
 
@@ -1080,9 +1086,20 @@ function NavBar() {
               })
               .catch(() => emptyResult)
           : Promise.resolve(emptyResult),
+
+        // Admins see instructor cluster changes and file downloads.
+        [99, 101].includes(role)
+          ? GetAdminNotificationsAPI()
+              .then((response) => {
+                const data = Array.isArray(response?.data?.data) ? response.data.data : [];
+                return { data, count: data.filter((item) => !item.is_read).length };
+              })
+              .catch(() => emptyResult)
+          : Promise.resolve(emptyResult),
       ]);
 
       const allData = [
+        ...(clusterActivityRes?.data?.map((d) => ({ ...d, type: "cluster_activity" })) || []),
         ...(courseRes.data?.map((d) => ({ ...d, type: "course" })) || []),
         ...(traineeRes.data?.map((d) => ({ ...d, type: "trainee" })) || []),
         ...(volumeRes.data?.map((d) => ({ ...d, type: "volumes" })) || []),
@@ -1145,7 +1162,12 @@ function NavBar() {
       )
       .subscribe() : null;
 
+    const pollInterval = [99, 101].includes(Number(tokenRes.role))
+      ? setInterval(fetchCount, 30000)
+      : null;
+
     return () => {
+      if (pollInterval) clearInterval(pollInterval);
       supabase.removeChannel(courseChannel);
       if (traineeChannel) supabase.removeChannel(traineeChannel);
       if (volumeChannel) supabase.removeChannel(volumeChannel);
@@ -1164,6 +1186,7 @@ function NavBar() {
 
   // ── Notification message helper ───────────────────────────────────────────
   const getNotificationMessage = (n) => {
+    if (n.type === "cluster_activity") return n.message || n.title || "Instructor cluster activity";
     if (n.type === "course") return "A course has been assigned to you";
     if (n.type === "trainee") return "Targeted learning has been initiated";
     if (n.type === "volumes")
@@ -1174,6 +1197,8 @@ function NavBar() {
   };
 
   const getNotificationRoute = (n) => {
+    if (n.type === "cluster_activity")
+      return n.entity_type === "volume" ? "/volume-management" : "/cluster";
     if (n.type === "volumes") return "/request-raised";
     if (n.type === "query") return "/queries";
     if (n.type === "trainee") return "/batch?tab=targeted";
@@ -1181,6 +1206,7 @@ function NavBar() {
   };
 
   const getNotificationIcon = (type) => {
+    if (type === "cluster_activity") return FileText;
     if (type === "course") return BookOpen;
     if (type === "trainee") return GraduationCap;
     if (type === "volumes") return FileText;
@@ -1218,6 +1244,12 @@ function NavBar() {
     );
     setCount((previous) => Math.max(previous - 1, 0));
 
+    if (notification.type === "cluster_activity" && notification.notification_id) {
+      await MarkAdminNotificationReadAPI(notification.notification_id).catch((err) =>
+        console.error("Error marking cluster notification as read:", err)
+      );
+    }
+
     if (notification.type === "course") {
       const { error } = await supabase
         .from("course_availability")
@@ -1242,6 +1274,12 @@ function NavBar() {
       previous.map((notification) => ({ ...notification, is_read: true }))
     );
     setCount(0);
+
+    if (unreadNotifications.some((notification) => notification.type === "cluster_activity")) {
+      await MarkAllAdminNotificationsReadAPI().catch((err) =>
+        console.error("Error marking cluster notifications as read:", err)
+      );
+    }
 
     const courseIds = unreadNotifications
       .filter((notification) => notification.type === "course")

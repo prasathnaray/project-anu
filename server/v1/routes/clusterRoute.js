@@ -12,7 +12,10 @@ const {
     updateClusterController,
     deleteClusterController,
     getClusterTutorsController,
-    transformClusterVolumeController
+    transformClusterVolumeController,
+    getAdminNotificationsController,
+    markAdminNotificationReadController,
+    markAllAdminNotificationsReadController
 } = require('../controller/clusterController');
 
 const clusterRouter = express.Router();
@@ -20,10 +23,10 @@ const directRecordingUpload = require('../controller/directRecordingUpload');
 clusterRouter.post('/clusters/:cluster_id/recordings/prepare', directRecordingUpload.prepare);
 clusterRouter.post('/clusters/:cluster_id/recordings/complete', directRecordingUpload.complete);
 
-const upload = multer({ 
+const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-        files: 61 // Allow up to 20 JSON, 20 audio, 20 image, and 1 manifest file
+        files: 91 // Allow up to 30 JSON, 30 audio, 30 image, and 1 manifest file
     }
 });
 
@@ -52,13 +55,13 @@ clusterRouter.get('/clusters/:cluster_id/recordings/:recording_id/download', get
 clusterRouter.post('/clusters/:cluster_id/volumes/:volume_id/transform', transformClusterVolumeController);
 
 const recordingUploadFields = upload.fields([
-    { name: 'recording_file', maxCount: 20 },
-    { name: 'recording_files', maxCount: 20 },
-    { name: 'rec_files', maxCount: 20 },
-    { name: 'audio_file', maxCount: 20 },
-    { name: 'audio_files', maxCount: 20 },
-    { name: 'images', maxCount: 20 },
-    { name: 'image_files', maxCount: 20 },
+    { name: 'recording_file', maxCount: 30 },
+    { name: 'recording_files', maxCount: 30 },
+    { name: 'rec_files', maxCount: 30 },
+    { name: 'audio_file', maxCount: 30 },
+    { name: 'audio_files', maxCount: 30 },
+    { name: 'images', maxCount: 30 },
+    { name: 'image_files', maxCount: 30 },
     { name: 'manifest_file', maxCount: 1 },
     { name: 'manifest', maxCount: 1 }
 ]);
@@ -94,6 +97,11 @@ clusterRouter.put('/clusters/recordings/replace',
     recordingUploadFields,
     replaceClusterRecordingController
 );
+
+// Admin notifications for instructor cluster/file actions
+clusterRouter.get('/admin/notifications', getAdminNotificationsController);
+clusterRouter.patch('/admin/notifications/read-all', markAllAdminNotificationsReadController);
+clusterRouter.patch('/admin/notifications/:notification_id/read', markAdminNotificationReadController);
 
 // Single cluster details & mutations
 clusterRouter.get('/clusters/:cluster_id', getClusterByIdController);

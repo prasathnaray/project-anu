@@ -6,6 +6,7 @@ const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const pool = require('../utils/conn');
 const { assertVolumeEditableModel } = require('../model/Volumem');
 const { canEditOwnedEntity, requireRole, COURSE_EDITOR_ROLES, ROLES } = require('../Auth/authorization');
+const { notifyAdminOfInstructorAction } = require('../model/adminNotificationsm');
 
 const s3 = new S3Client({ region: process.env.AWS_REGION || 'ap-south-1', requestChecksumCalculation: 'WHEN_REQUIRED' });
 const MB = 1024 * 1024;
@@ -21,7 +22,7 @@ const fail = (status, message) => { throw Object.assign(new Error(message), { st
 const owner = (user) => JSON.stringify([user.user_mail, Number(user.role), user.centre_id || null]);
 
 function validateFiles(files) {
-    if (!Array.isArray(files) || !files.length || files.length > 61) fail(400, 'Supply 1-20 recording, audio and image files and exactly one manifest.');
+    if (!Array.isArray(files) || !files.length || files.length > 91) fail(400, 'Supply 1-30 recording, audio and image files and exactly one manifest.');
     const counts = {};
     let total = 0;
     const validated = files.map((file) => {
@@ -34,25 +35,32 @@ function validateFiles(files) {
     });
     if (total > MAX_PACKAGE_SIZE) fail(400, 'Recording package exceeds 2 GiB.');
     for (const field of Object.keys(types)) {
-        if (!counts[field] || counts[field] > (field === 'manifest_file' ? 1 : 20)) fail(400, `Invalid file count for ${field}.`);
+        if (!counts[field] || counts[field] > (field === 'manifest_file' ? 1 : 30)) fail(400, `Invalid file count for ${field}.`);
     }
     return validated;
 }
 
 async function authorize(user, clusterId, requestedVolume) {
     requireRole(user, COURSE_EDITOR_ROLES);
-    const result = await pool.query('SELECT owner_scope, owner_centre_id FROM clusters WHERE cluster_id = $1', [clusterId]);
+    const result = await pool.query('SELECT owner_scope, owner_centre_id, cluster_name FROM clusters WHERE cluster_id = $1', [clusterId]);
     const cluster = result.rows[0];
-    if (!cluster || !canEditOwnedEntity(user, cluster.owner_scope, cluster.owner_centre_id)) fail(404, 'Cluster not found or not editable.');
-    if (Number(user.role) === ROLES.TUTOR) {
-        const assignment = await pool.query('SELECT 1 FROM cluster_tutors WHERE cluster_id = $1 AND tutor_email = $2', [clusterId, user.user_mail]);
-        if (!assignment.rows.length) fail(404, 'Cluster not assigned to this tutor.');
+    const isTutor = Number(user.role) === ROLES.TUTOR;
+    const clusterAccessibleToTutor = isTutor && Boolean(user.centre_id) && cluster && (
+        (cluster.owner_scope === 'institution' && String(cluster.owner_centre_id) === String(user.centre_id))
+        || !cluster.owner_centre_id
+        || ['super_admin', 'default', 'global', 'public'].includes(String(cluster.owner_scope || '').trim().toLowerCase())
+    );
+    if (!cluster || (!clusterAccessibleToTutor && !canEditOwnedEntity(user, cluster.owner_scope, cluster.owner_centre_id))) {
+        fail(404, 'Cluster not found or not editable.');
     }
     const links = await pool.query('SELECT volume_id FROM cluster_volumes WHERE cluster_id = $1 ORDER BY volume_id', [clusterId]);
     const volumeId = requestedVolume || links.rows[0]?.volume_id;
     if (!volumeId || !links.rows.some((r) => r.volume_id === volumeId)) fail(404, 'A volume linked to this cluster is required.');
-    if (Number(user.role) === ROLES.TUTOR) {
-        const volume = await pool.query("SELECT 1 FROM volumes WHERE volume_id = $1 AND owner_scope = 'institution' AND owner_centre_id = $2 AND ownership_review_required = false", [volumeId, user.centre_id]);
+    if (isTutor) {
+        const volume = await pool.query(
+            "SELECT 1 FROM volumes WHERE volume_id = $1 AND ((owner_scope = 'institution' AND owner_centre_id = $2) OR owner_scope = 'super_admin' OR owner_centre_id IS NULL) AND ownership_review_required = false",
+            [volumeId, user.centre_id]
+        );
         if (!volume.rows.length) fail(404, 'A volume in this center is required.');
     } else if (!await assertVolumeEditableModel(user, volumeId)) fail(404, 'An editable volume linked to this cluster is required.');
     return volumeId;
@@ -119,6 +127,14 @@ exports.complete = async (req, res) => {
             await db.query('COMMIT');
         } catch (error) { await db.query('ROLLBACK'); throw error; }
         finally { db.release(); }
+        await notifyAdminOfInstructorAction(req.user, {
+            eventType: 'cluster_recording_uploaded',
+            title: 'Cluster recording added',
+            message: `Instructor ${req.user.user_mail} uploaded ${upload.type} recording "${upload.name}" to cluster ${upload.clusterId}.`,
+            entityType: 'cluster',
+            entityId: upload.clusterId,
+            metadata: { cluster_id: upload.clusterId, recording_id: upload.id, recording_name: upload.name, recording_type: upload.type }
+        });
         return res.set('Cache-Control', 'no-store').status(200).json({ code: 200, message: 'Recording saved successfully.', recording_id: upload.id, data: recording });
     } catch (error) { return errorResponse(res, error); }
 };

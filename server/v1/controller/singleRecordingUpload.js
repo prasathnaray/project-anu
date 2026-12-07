@@ -5,6 +5,7 @@ const { S3Client, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
 const { Upload } = require('@aws-sdk/lib-storage');
 const pool = require('../utils/conn');
 const { authorize, validateFiles } = require('./directRecordingUpload');
+const { notifyAdminOfInstructorAction } = require('../model/adminNotificationsm');
 
 const s3 = new S3Client({ region: process.env.AWS_REGION || 'ap-south-1', requestChecksumCalculation: 'WHEN_REQUIRED' });
 const invalid = message => { throw Object.assign(new Error(message), { status: 400 }); };
@@ -64,6 +65,14 @@ exports.save = async ({ user, clusterId, body, files, signal, validateJsonFile }
             await db.query('COMMIT');
         } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
         finally { db.release(); }
+        await notifyAdminOfInstructorAction(user, {
+            eventType: 'cluster_recording_uploaded',
+            title: 'Cluster recording added',
+            message: `Instructor ${user.user_mail} uploaded ${body.recording_type} recording "${name}" to cluster ${clusterId}.`,
+            entityType: 'cluster',
+            entityId: clusterId,
+            metadata: { cluster_id: clusterId, recording_id: id, recording_name: name, recording_type: body.recording_type }
+        });
         return { code: 200, message: 'Recording uploaded successfully.', recording_id: id, data: recording };
     } catch (error) {
         // A lost COMMIT response is ambiguous; retain objects so a committed row cannot lose its files.
