@@ -123,12 +123,24 @@ const ensureCourseMappingTable = async () => {
     await client.query(query);
 };
 
+const SUPPORTED_BTC_UNITS = [
+    'BPD & HC',
+    'AC',
+    'FL',
+    'Spine',
+    'Head',
+    'Thorax',
+    'Abdomen & Pelvis Planes',
+    'Limbs',
+    'Face',
+];
+
 const tagCustomCourseModel = async (requester, mappingId, { certificate_name, unit_name }) => {
     const ownership = courseMappingOwnership(requester);
     if (!ownership || ownership.ownerScope !== 'institution') {
         return { code: 403, message: 'Only scan center staff can tag custom courses.' };
     }
-    if (certificate_name !== 'BTC' || !['BPD & HC', 'AC', 'FL'].includes(unit_name)) {
+    if (certificate_name !== 'BTC' || !SUPPORTED_BTC_UNITS.includes(unit_name)) {
         return { code: 400, message: 'Choose BTC and a supported unit.' };
     }
     await ensureCourseMappingTable();

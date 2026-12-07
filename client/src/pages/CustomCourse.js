@@ -19,7 +19,17 @@ const COURSE_OPTIONS = [
   { label: 'Practice 3', value: 'p3' }, { label: 'Practice 4', value: 'p4' },
   { label: 'Test 1', value: 't1' }, { label: 'Test 2', value: 't2' },
 ];
-const UNITS = ['BPD & HC', 'AC', 'FL'];
+const UNITS = [
+  'BPD & HC',
+  'AC',
+  'FL',
+  'Spine',
+  'Head',
+  'Thorax',
+  'Abdomen & Pelvis Planes',
+  'Limbs',
+  'Face',
+];
 
 const emptyForm = {
   course_name: '',

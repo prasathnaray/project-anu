@@ -166,6 +166,15 @@ test('tagging a custom course places it in a scan center unit', async () => {
     assert.doesNotMatch(insert.sql, /section_name/);
 
     queries.length = 0;
+    for (const unitName of ['Spine', 'Head', 'Thorax', 'Abdomen & Pelvis Planes', 'Limbs', 'Face']) {
+        const extraUnit = await tagCustomCourseModel(
+            requester, '22222222-2222-2222-2222-222222222222',
+            { certificate_name: 'BTC', unit_name: unitName }
+        );
+        assert.equal(extraUnit.code, 200);
+    }
+
+    queries.length = 0;
     const invalid = await tagCustomCourseModel(
         requester, '22222222-2222-2222-2222-222222222222',
         { certificate_name: 'BTC', unit_name: 'Other' }
