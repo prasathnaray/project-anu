@@ -398,7 +398,18 @@ function Cluster() {
         fetchedClusters = Array.isArray(d) ? d : (Array.isArray(d?.data) ? d.data : []);
       }
       const linkedVolumes = fetchedClusters.flatMap((cluster) => cluster.volumes || []);
-      setVolumes([...linkedVolumes, ...allVolumes.filter((volume) => !linkedVolumes.some((linked) => linked.volume_id === volume.volume_id))]);
+      const uniqueVolumes = new Map();
+      for (const volume of [...allVolumes, ...linkedVolumes]) {
+        if (!volume?.volume_id) continue;
+        const existing = uniqueVolumes.get(volume.volume_id) || {};
+        uniqueVolumes.set(volume.volume_id, {
+          ...existing,
+          ...volume,
+          maternal_age: volume.maternal_age ?? existing.maternal_age,
+          conversion_completion: Boolean(existing.conversion_completion || volume.conversion_completion),
+        });
+      }
+      setVolumes(Array.from(uniqueVolumes.values()));
 
       if (fetchedClusters.length > 0) {
         const mapped = fetchedClusters.map((c) => ({
