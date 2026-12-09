@@ -845,6 +845,8 @@ Source: getConvVolumeListRoute.js:4
 
 Get Volume Placements By Volume Id.
 
+Trainees can read placements for a volume in a course explicitly assigned to them in their center and batch. Other trainee volume IDs return 403. Placement file references in the response are signed URLs. Trainees cannot list all placements without a volume ID.
+
 Access: Bearer token
 
 Path: volume_id
@@ -929,6 +931,10 @@ Source: courseMappingRoute.js:11
 ### GET /api/v1/course-mappings/with-recordings
 
 Get Course Mappings With Recordings.
+
+Each returned recording includes its `volume_id` and an `associated_volume` object with volume metadata and file URLs. The mapping also includes `associated_volume`; its top-level `volume_id` and `volume_name` are filled from the recordings when they share one volume. If the shadow and step recordings belong to different volumes, inspect each recording's `associated_volume` separately.
+
+Each mapping also has a `volumes` array. Cluster mappings include every eligible cluster volume in name order, with `volume_id`, `volume_name`, and a signed `converted_file_path` for the NIfTI file. Trainees receive cluster mappings only when explicitly listed in `student_ids` and, where a batch is set, enrolled in that batch. Recording fields and signed recording URLs remain unchanged.
 
 Access: Bearer token
 

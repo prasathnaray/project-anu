@@ -1,7 +1,7 @@
 const client = require('../utils/conn');
 const { randomUUID } = require('crypto');
 const { volumeAccessScope } = require('../Auth/volumeAuthorization');
-const { courseMappingOwnership, courseMappingReadScope } = require('../Auth/courseMappingAuthorization');
+const { courseMappingOwnership, courseMappingReadScope, traineeCourseAssignmentClause } = require('../Auth/courseMappingAuthorization');
 
 const ALLOWED_TRIMESTERS = [
     'First Trimester',
@@ -563,7 +563,21 @@ const getCourseMappingsWithRecordingsModel = async (requester, filters = {}) => 
     const queryScope = buildCourseMappingListScope(requester, filters);
     if (!queryScope) return { status: 'Forbidden', code: 403, message: 'You do not have permission to view course mappings.' };
 
+    if (Number(requester.role) === 103) {
+        queryScope.values.push(requester.user_mail);
+        queryScope.whereClause += ` AND (cm.cluster_id IS NULL OR (${traineeCourseAssignmentClause('cm', queryScope.values.length)}))`;
+    }
+
     await ensureCourseMappingTable();
+
+    const volumeJson = (alias) => `CASE WHEN ${alias}.volume_id IS NULL THEN NULL ELSE jsonb_build_object(
+        'volume_id', ${alias}.volume_id,
+        'volume_name', ${alias}.volume_name,
+        'volume_type', ${alias}.volume_type,
+        'trimester', ${alias}.trimester,
+        'volume_file', ${alias}.volume_file,
+        'converted_file_path', ${alias}.converted_file_path
+    ) END`;
 
     const query = `
         SELECT
@@ -572,8 +586,22 @@ const getCourseMappingsWithRecordingsModel = async (requester, filters = {}) => 
             cmp.certificate_name AS tagged_certificate_name,
             cmp.unit_name AS tagged_unit_name,
             ud.user_name AS created_by_name,
+            CASE WHEN cm.cluster_id IS NOT NULL THEN cluster_volume_list.volumes
+                 WHEN v.volume_id IS NOT NULL THEN jsonb_build_array(jsonb_build_object(
+                     'volume_id', v.volume_id,
+                     'volume_name', v.volume_name,
+                     'converted_file_path', v.converted_file_path
+                 )) ELSE '[]'::jsonb END AS volumes,
+            CASE
+                WHEN v.volume_id IS NOT NULL THEN ${volumeJson('v')}
+                WHEN shadow_volume.volume_id IS NOT NULL AND step_volume.volume_id IS NOT NULL
+                     AND shadow_volume.volume_id <> step_volume.volume_id THEN NULL
+                ELSE COALESCE(${volumeJson('shadow_volume')}, ${volumeJson('step_volume')})
+            END AS associated_volume,
             CASE WHEN shadow_vr.recording_id IS NULL THEN NULL ELSE jsonb_build_object(
                 'recording_id', shadow_vr.recording_id,
+                'volume_id', shadow_vr.volume_id,
+                'associated_volume', ${volumeJson('shadow_volume')},
                 'recording_name', shadow_vr.recording_name,
                 'recording_type', shadow_vr.recording_type,
                 'rec_files', shadow_vr.rec_files,
@@ -586,6 +614,8 @@ const getCourseMappingsWithRecordingsModel = async (requester, filters = {}) => 
             ) END AS shadow_recording,
             CASE WHEN step_vr.recording_id IS NULL THEN NULL ELSE jsonb_build_object(
                 'recording_id', step_vr.recording_id,
+                'volume_id', step_vr.volume_id,
+                'associated_volume', ${volumeJson('step_volume')},
                 'recording_name', step_vr.recording_name,
                 'recording_type', step_vr.recording_type,
                 'rec_files', step_vr.rec_files,
@@ -614,6 +644,24 @@ const getCourseMappingsWithRecordingsModel = async (requester, filters = {}) => 
                SELECT 1 FROM public.cluster_recordings cr
                WHERE cr.cluster_id = cm.cluster_id AND cr.recording_id = step_vr.recording_id))
            AND LOWER(TRIM(step_vr.recording_type)) LIKE 'step%'
+        LEFT JOIN public.volumes shadow_volume ON shadow_volume.volume_id = shadow_vr.volume_id
+        LEFT JOIN public.volumes step_volume ON step_volume.volume_id = step_vr.volume_id
+        LEFT JOIN LATERAL (
+            SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                'volume_id', cluster_volume.volume_id,
+                'volume_name', cluster_volume.volume_name,
+                'converted_file_path', COALESCE(cluster_volume.converted_file_path, conversion.output_file)
+            ) ORDER BY cluster_volume.volume_name, cluster_volume.volume_id), '[]'::jsonb) AS volumes
+            FROM public.cluster_volumes cv
+            JOIN public.volumes cluster_volume ON cluster_volume.volume_id = cv.volume_id
+            LEFT JOIN LATERAL (
+                SELECT output_file FROM public.volume_conv_logs vcl
+                WHERE vcl.volume_id = cluster_volume.volume_id AND vcl.conversion_completion = true
+                ORDER BY vcl.completed_at DESC NULLS LAST LIMIT 1
+            ) conversion ON true
+            WHERE cv.cluster_id = cm.cluster_id
+              AND cluster_volume.ownership_review_required = false
+        ) cluster_volume_list ON true
         ${queryScope.whereClause}
         ORDER BY cm.created_at DESC;
     `;
@@ -623,7 +671,11 @@ const getCourseMappingsWithRecordingsModel = async (requester, filters = {}) => 
     return {
         status: 'Success',
         code: 200,
-        data: result.rows
+        data: result.rows.map((row) => ({
+            ...row,
+            volume_id: row.volume_id || row.associated_volume?.volume_id || null,
+            volume_name: row.volume_name || row.associated_volume?.volume_name || null
+        }))
     };
 };
 

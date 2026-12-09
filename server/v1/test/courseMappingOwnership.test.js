@@ -42,8 +42,14 @@ const mockClient = {
             return {
                 rows: [{
                     mapping_id: 'mapping-a',
-                    shadow_recording: { recording_id: 'shadow-a' },
-                    step_recording: { recording_id: 'step-a' }
+                    volume_id: null,
+                    associated_volume: { volume_id: 'volume-a', volume_name: 'Sample volume' },
+                    volumes: [
+                        { volume_id: 'volume-a', volume_name: 'Sample volume', converted_file_path: 'bucket/coronal.nii' },
+                        { volume_id: 'volume-b', volume_name: 'Second volume', converted_file_path: 'bucket/sagittal.nii' }
+                    ],
+                    shadow_recording: { recording_id: 'shadow-a', volume_id: 'volume-a', associated_volume: { volume_id: 'volume-a', volume_name: 'Sample volume' } },
+                    step_recording: { recording_id: 'step-a', volume_id: 'volume-a', associated_volume: { volume_id: 'volume-a', volume_name: 'Sample volume' } }
                 }]
             };
         }
@@ -211,7 +217,7 @@ test('trainee course reads are scoped to the authenticated center', async () => 
     assert.deepEqual(select.params, [requester.centre_id]);
 });
 
-test('enriched course reads join shadow and step recordings within the mapped volume', async () => {
+test('enriched course reads include the volume linked to each recording', async () => {
     queries.length = 0;
     const requester = {
         user_mail: 'trainee@example.test',
@@ -227,9 +233,23 @@ test('enriched course reads join shadow and step recordings within the mapped vo
     assert.equal(result.code, 200);
     assert.match(select.sql, /shadow_vr\.volume_id = cm\.volume_id/);
     assert.match(select.sql, /step_vr\.volume_id = cm\.volume_id/);
+    assert.match(select.sql, /shadow_volume\.volume_id = shadow_vr\.volume_id/);
+    assert.match(select.sql, /step_volume\.volume_id = step_vr\.volume_id/);
+    assert.match(select.sql, /END AS associated_volume/);
+    assert.match(select.sql, /'associated_volume', CASE WHEN shadow_volume\.volume_id IS NULL/);
+    assert.match(select.sql, /'associated_volume', CASE WHEN step_volume\.volume_id IS NULL/);
+    assert.match(select.sql, /FROM public\.cluster_volumes cv/);
+    assert.match(select.sql, /ORDER BY cluster_volume\.volume_name, cluster_volume\.volume_id/);
+    assert.match(select.sql, /cluster_volume\.ownership_review_required = false/);
+    assert.match(select.sql, /cm\.student_ids \? \$3/);
+    assert.match(select.sql, /cm\.batch_id = ANY\(bpd\.batch_id\)/);
     assert.match(select.sql, /cm\.owner_centre_id = \$1/);
     assert.match(select.sql, /LOWER\(TRIM\(cm\.course_type\)\) = LOWER\(TRIM\(\$2\)\)/);
-    assert.deepEqual(select.params, [requester.centre_id, 'Free Scan']);
-    assert.deepEqual(result.data[0].shadow_recording, { recording_id: 'shadow-a' });
-    assert.deepEqual(result.data[0].step_recording, { recording_id: 'step-a' });
+    assert.deepEqual(select.params, [requester.centre_id, 'Free Scan', requester.user_mail]);
+    assert.equal(result.data[0].volume_id, 'volume-a');
+    assert.equal(result.data[0].volume_name, 'Sample volume');
+    assert.equal(result.data[0].associated_volume.volume_name, 'Sample volume');
+    assert.equal(result.data[0].shadow_recording.associated_volume.volume_id, 'volume-a');
+    assert.equal(result.data[0].step_recording.associated_volume.volume_id, 'volume-a');
+    assert.deepEqual(result.data[0].volumes.map((volume) => volume.volume_id), ['volume-a', 'volume-b']);
 });

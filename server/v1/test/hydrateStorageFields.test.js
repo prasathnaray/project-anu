@@ -59,3 +59,18 @@ test('recording asset URLs are signed as named downloads', async () => {
         }
     ]);
 });
+
+test('cluster volume NIfTI and placement references are signed recursively', async () => {
+    const result = await hydrateStorageFields({
+        volumes: [
+            { volume_id: 'coronal', converted_file_path: 'projectanu/coronal.nii', placed_url: 'projectanu/coronal.json' },
+            { volume_id: 'sagittal', converted_file_path: 'projectanu/sagittal.nii', placed_url: 'projectanu/sagittal.json' }
+        ]
+    });
+    assert.deepEqual(result.volumes.map(({ converted_file_path }) => converted_file_path), [
+        'signed:projectanu/coronal.nii', 'signed:projectanu/sagittal.nii'
+    ]);
+    assert.deepEqual(result.volumes.map(({ placed_url }) => placed_url), [
+        'signed:projectanu/coronal.json', 'signed:projectanu/sagittal.json'
+    ]);
+});
