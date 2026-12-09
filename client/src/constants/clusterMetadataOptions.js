@@ -17,7 +17,7 @@ export const PLANE_OPTIONS = [
   'Plane 2 - Coronal complete spine',
   'Plane 3 - Coronal section of body',
   'Plane 4 - Transventricular plane',
-  'Plane 5 - Transthalamic plane',
+  'Plane 5 - Transthalamic Plane',
   'Plane 6 - Transcerebellar plane',
   'Plane 7 - Lungs, 4-chamber view of the heart',
   'Plane 8 - Left ventricular outflow tract (LVOT)',
