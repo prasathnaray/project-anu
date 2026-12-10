@@ -168,10 +168,18 @@ function TutorDashboard() {
                                                             <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">{activity.user_name}</td>
                                                             <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{activity.resource_name}</td>
                                                             <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                                                                {new Date(activity.updated_at).toLocaleDateString()} {new Date(activity.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                                {activity.updated_at
+                                                                    ? `${new Date(activity.updated_at).toLocaleDateString()} ${new Date(activity.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                                                    : '—'}
                                                             </td>
                                                             <td className="px-4 py-3 whitespace-nowrap">
-                                                                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completed</span>
+                                                                <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                                                    activity.is_completed === false
+                                                                        ? 'bg-amber-100 text-amber-800'
+                                                                        : 'bg-green-100 text-green-800'
+                                                                }`}>
+                                                                    {activity.is_completed === false ? 'In Progress' : 'Completed'}
+                                                                </span>
                                                             </td>
                                                         </tr>
                                                     ))

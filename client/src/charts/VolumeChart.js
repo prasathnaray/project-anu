@@ -8,18 +8,27 @@ const VolumeChart = ({ APIData }) => {
             return [{ id: 0, value: 0, label: 'No Data' }];
         }
         
-        return APIData.map((volume, index) => ({
-            id: index,
-            value: parseFloat(volume.size_mb) || 0,
-            label: volume.volume_name || 'Unknown',
-        }));
+        return APIData
+            .map((volume, index) => {
+                const sizeMb = parseFloat(volume.size_mb);
+                const sizeKb = parseFloat(volume.size_kb);
+                const value = Number.isFinite(sizeMb) && sizeMb > 0
+                    ? sizeMb
+                    : (Number.isFinite(sizeKb) && sizeKb > 0 ? Number((sizeKb / 1024).toFixed(2)) : 0);
+                return {
+                    id: index,
+                    value,
+                    label: volume.volume_name || 'Unknown',
+                };
+            })
+            .filter((item) => item.value > 0);
     }, [APIData]);
 
     const COLORS = ['#8DC63F', '#2F5233', '#F4F9F1', '#A3C9A8', '#6B9E3E', '#5A8C42'];
     
     return (
         <div>
-            {data.length > 0 && data[0].value > 0 ? (
+            {data.some((item) => item.value > 0) ? (
                 <PieChart
                     series={[
                         {

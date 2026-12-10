@@ -1,4 +1,5 @@
 const client = require('../utils/conn');
+const { volumeReadScope } = require('../Auth/volumeAuthorization');
 
 const getDashboardDatam = (requester) => {
     return new Promise((resolve, reject) => {
@@ -405,13 +406,104 @@ const getDashboardDatam = (requester) => {
 
         // ─── Role 102: Instructor Dashboard ────────────────────────────
         else if (role === 102) {
+            const volumeScope = volumeReadScope(requester, 'v', 1) || {
+                clause: `LOWER(TRIM(COALESCE(vcl.converted_by, ''))) = LOWER(TRIM($1))`,
+                params: [requester.user_mail]
+            };
+
+            const getSchemaColumns = new Promise((res) => {
+                client.query(
+                    `SELECT table_name, column_name
+                     FROM information_schema.columns
+                     WHERE table_schema = 'public'
+                       AND table_name = ANY($1::text[]);`,
+                    [[
+                        'progress_data',
+                        'activity_submissions',
+                        'sessions',
+                        'practice_results',
+                        'ii_test_attempts_logs',
+                        'test_attempts_logs',
+                        'activity_logs',
+                        'targeted_learning',
+                        'course_mapping'
+                    ]],
+                    (err, result) => {
+                        if (err || !result?.rows) return res({});
+                        const map = {};
+                        for (const row of result.rows) {
+                            if (!map[row.table_name]) map[row.table_name] = new Set();
+                            map[row.table_name].add(row.column_name);
+                        }
+                        res(map);
+                    }
+                );
+            });
+
+            // Total converted volumes visible to this instructor
+            const getTotalVolumes = new Promise((res, rej) => {
+                client.query(
+                    `SELECT COUNT(DISTINCT vcl.volume_id)::int AS total_volumes
+                     FROM volume_conv_logs vcl
+                     JOIN volumes v ON vcl.volume_id = v.volume_id
+                     WHERE vcl.conversion_completion = TRUE
+                       AND v.ownership_review_required = false
+                       AND ${volumeScope.clause};`,
+                    volumeScope.params,
+                    (err, result) => (err ? rej(err) : res(result.rows[0] || { total_volumes: 0 }))
+                );
+            });
+
+            // Volume sizes - individual output sizes for donut chart
+            const getVolumeSizes = new Promise((res, rej) => {
+                client.query(
+                    `SELECT DISTINCT ON (vcl.volume_id)
+                         vcl.volume_id,
+                         v.volume_name,
+                         COALESCE(
+                             NULLIF(vcl.output_size_mb, 0),
+                             CASE
+                                 WHEN vcl.output_size_kb IS NOT NULL AND vcl.output_size_kb > 0
+                                     THEN ROUND((vcl.output_size_kb / 1024.0)::numeric, 2)
+                             END,
+                             CASE
+                                 WHEN vcl.output_size IS NOT NULL
+                                      AND vcl.output_size::text ~ '^[0-9]+(\\.[0-9]+)?$'
+                                      AND vcl.output_size::numeric > 0
+                                     THEN ROUND((vcl.output_size::numeric / 1048576.0), 2)
+                             END,
+                             0
+                         ) AS size_mb,
+                         vcl.output_size_kb AS size_kb
+                     FROM volume_conv_logs vcl
+                     JOIN volumes v ON vcl.volume_id = v.volume_id
+                     WHERE vcl.conversion_completion = TRUE
+                       AND v.ownership_review_required = false
+                       AND ${volumeScope.clause}
+                     ORDER BY vcl.volume_id, vcl.completed_at DESC NULLS LAST;`,
+                    volumeScope.params,
+                    (err, result) => {
+                        if (err) return rej(err);
+                        const sorted = (result.rows || [])
+                            .sort((a, b) => (parseFloat(b.size_mb) || 0) - (parseFloat(a.size_mb) || 0))
+                            .slice(0, 8);
+                        res(sorted);
+                    }
+                );
+            });
+
             // Get all batch IDs associated with this instructor once
+            const batchCentreFilter = requester.centre_id ? 'AND bd.centre_id = $2' : '';
+            const batchIdParams = requester.centre_id ? [requester.user_mail, requester.centre_id] : [requester.user_mail];
             const getInstructorBatchIds = new Promise((res, rej) => {
                 client.query(
-                    `SELECT DISTINCT unnest(batch_id) AS b_id
-                     FROM batch_people_data
-                     WHERE user_id = $1`,
-                    [requester.user_mail],
+                    `SELECT DISTINCT bd.batch_id AS b_id
+                     FROM batch_people_data bpd
+                     CROSS JOIN LATERAL unnest(bpd.batch_id) AS assigned(b_id)
+                     JOIN batch_data bd ON bd.batch_id = assigned.b_id
+                     WHERE LOWER(TRIM(bpd.user_id)) = LOWER(TRIM($1))
+                       ${batchCentreFilter};`,
+                    batchIdParams,
                     (err, result) => {
                         if (err) return rej(err);
                         const ids = result.rows
@@ -422,178 +514,472 @@ const getDashboardDatam = (requester) => {
                 );
             });
 
-            getInstructorBatchIds.then(batchIds => {
-                if (!batchIds || batchIds.length === 0) {
-                    return resolve({
-                        totalTrainees: 0,
-                        totalBatches: 0,
-                        totalVolumes: 0,
-                        volumeSizes: [],
-                        batchProgress: [],
-                        topTrainees: [],
-                        recentActivity: []
-                    });
-                }
-
-                // 1. Total trainees assigned to this instructor's batches
-                const getTotalTrainees = new Promise((res, rej) => {
-                    client.query(
-                        `SELECT COUNT(DISTINCT bpd.user_id) AS total_trainees
-                         FROM batch_people_data bpd
-                         JOIN user_data ud ON bpd.user_id = ud.user_email
-                         WHERE ud.user_role = '103'
-                         AND bpd.batch_id && $1::varchar[];`,
-                        [batchIds],
-                        (err, result) => (err ? rej(err) : res(result.rows[0]))
-                    );
-                });
-
-                // 2. Total batches associated with this instructor
-                const totalBatches = batchIds.length;
-
-                // 3. Total number of volumes converted by this instructor
-                const getTotalVolumes = new Promise((res, rej) => {
-                    client.query(
-                        `SELECT COUNT(DISTINCT volume_id) AS total_volumes
-                         FROM volume_conv_logs
-                         WHERE converted_by = $1
-                         AND conversion_completion = TRUE;`,
-                        [requester.user_mail],
-                        (err, result) => (err ? rej(err) : res(result.rows[0]))
-                    );
-                });
-
-                // 4. Volume sizes - individual output sizes for donut chart
-                const getVolumeSizes = new Promise((res, rej) => {
-                    client.query(
-                        `SELECT 
-                             vcl.volume_id,
-                             v.volume_name,
-                             vcl.output_size_mb AS size_mb,
-                             vcl.output_size_kb AS size_kb
-                         FROM volume_conv_logs vcl
-                         JOIN volumes v ON vcl.volume_id = v.volume_id
-                         WHERE vcl.converted_by = $1
-                         AND vcl.conversion_completion = TRUE
-                         ORDER BY vcl.output_size_mb DESC;`,
-                        [requester.user_mail],
-                        (err, result) => (err ? rej(err) : res(result.rows))
-                    );
-                });
-
-                // 5. Batch-wise progress
-                const getBatchProgress = new Promise((res, rej) => {
-                    client.query(
-                        `WITH batch_trainee_counts AS (
-                            SELECT 
-                                b_id, 
-                                COUNT(DISTINCT user_id) as trainee_count
-                            FROM (
-                                SELECT unnest(batch_id) as b_id, user_id FROM batch_people_data
-                                WHERE batch_id && $1::varchar[]
-                            ) bpd
-                            JOIN user_data ud ON bpd.user_id = ud.user_email
-                            WHERE ud.user_role = '103'
-                            GROUP BY b_id
-                        ),
-                        total_resources AS (
-                            SELECT 
-                                bd.batch_id,
-                                COUNT(rd.resource_id) AS total_res
-                            FROM batch_data bd
-                            CROSS JOIN LATERAL jsonb_array_elements_text(bd.certification_data) AS cert(val)
-                            JOIN chapter_data cd ON cd.course_id = cert.val::uuid
-                            JOIN module_data md ON md.chapter_id = cd.chapter_id
-                            JOIN resource_data rd ON rd.learning_module_id = md.module_id
-                            WHERE bd.batch_id = ANY($1::varchar[])
-                            GROUP BY bd.batch_id
-                        ),
-                        completed_resources AS (
-                            SELECT 
-                                b_id,
-                                COUNT(pd.resourse_id) AS completed_res
-                            FROM (
-                                SELECT unnest(batch_id) as b_id, user_id
-                                FROM batch_people_data
-                                WHERE batch_id && $1::varchar[]
-                            ) bpd
-                            JOIN user_data ud ON bpd.user_id = ud.user_email
-                            JOIN progress_data pd ON pd.user_id = ud.user_email
-                            WHERE ud.user_role = '103' AND pd.is_completed = TRUE
-                            GROUP BY b_id
-                        )
-                        SELECT 
-                            bd.batch_name,
-                            COALESCE(tr.total_res, 0) as total_resources,
-                            COALESCE(cr.completed_res, 0) as completed_resources,
-                            CASE 
-                                WHEN COALESCE(tr.total_res, 0) = 0 OR COALESCE(btc.trainee_count, 0) = 0 THEN 0
-                                ELSE ROUND((COALESCE(cr.completed_res, 0)::numeric / (tr.total_res * btc.trainee_count)::numeric) * 100, 2)
-                            END AS progress_percentage
-                        FROM batch_data bd
-                        LEFT JOIN batch_trainee_counts btc ON bd.batch_id = btc.b_id
-                        LEFT JOIN total_resources tr ON bd.batch_id = tr.batch_id
-                        LEFT JOIN completed_resources cr ON bd.batch_id = cr.b_id
-                        WHERE bd.batch_id = ANY($1::varchar[]);`,
-                        [batchIds],
-                        (err, result) => (err ? rej(err) : res(result.rows))
-                    );
-                });
-
-                // 6. Top performing trainees
-                const getTopTrainees = new Promise((res, rej) => {
-                    client.query(
-                        `SELECT 
-                            ud.user_name,
-                            ud.user_email,
-                            COUNT(pd.resourse_id) as completed_count
-                         FROM user_data ud
-                         JOIN batch_people_data bpd ON ud.user_email = bpd.user_id
-                         JOIN progress_data pd ON ud.user_email = pd.user_id
-                         WHERE ud.user_role = '103' 
-                         AND pd.is_completed = TRUE
-                         AND bpd.batch_id && $1::varchar[]
-                         GROUP BY ud.user_name, ud.user_email
-                         ORDER BY completed_count DESC
-                         LIMIT 5;`,
-                        [batchIds],
-                        (err, result) => (err ? rej(err) : res(result.rows))
-                    );
-                });
-
-                // 7. Recent activity
-                const getRecentActivity = new Promise((res, rej) => {
-                    client.query(
-                        `SELECT 
-                            ud.user_name,
-                            rd.resource_name,
-                            pd.updated_at
-                         FROM progress_data pd
-                         JOIN user_data ud ON pd.user_id = ud.user_email
-                         JOIN resource_data rd ON pd.resourse_id = rd.resource_id
-                         JOIN batch_people_data bpd ON ud.user_email = bpd.user_id
-                         WHERE bpd.batch_id && $1::varchar[]
-                         ORDER BY pd.updated_at DESC
-                         LIMIT 5;`,
-                        [batchIds],
-                        (err, result) => (err ? rej(err) : res(result.rows))
-                    );
-                });
-
-                Promise.all([getTotalTrainees, getTotalVolumes, getVolumeSizes, getBatchProgress, getTopTrainees, getRecentActivity])
-                    .then(([getTotalTrainees, getTotalVolumes, getVolumeSizes, getBatchProgress, getTopTrainees, getRecentActivity]) => {
-                        resolve({
-                            totalTrainees: getTotalTrainees.total_trainees || 0,
-                            totalBatches: totalBatches,
-                            totalVolumes: getTotalVolumes.total_volumes || 0,
-                            volumeSizes: getVolumeSizes,
-                            batchProgress: getBatchProgress,
-                            topTrainees: getTopTrainees,
-                            recentActivity: getRecentActivity
+            Promise.all([getInstructorBatchIds, getTotalVolumes, getVolumeSizes, getSchemaColumns])
+                .then(([batchIds, totalVolumeRow, volumeSizes, colsByTable]) => {
+                    if (!batchIds || batchIds.length === 0) {
+                        return resolve({
+                            totalTrainees: 0,
+                            totalBatches: 0,
+                            totalVolumes: totalVolumeRow?.total_volumes || 0,
+                            volumeSizes: volumeSizes || [],
+                            batchProgress: [],
+                            topTrainees: [],
+                            recentActivity: []
                         });
-                    })
-                    .catch(reject);
-            }).catch(reject);
+                    }
+
+                    const hasCol = (table, col) => Boolean(colsByTable?.[table]?.has(col));
+                    const hasTable = (table) => Boolean(colsByTable?.[table]?.size);
+                    const pickTsCol = (table, candidates) => candidates.find((c) => hasCol(table, c)) || null;
+                    const traineeMatchSql = (alias, col) =>
+                        `(LOWER(TRIM(${alias}.${col}::text)) = bt.trainee_email OR (bt.people_id IS NOT NULL AND TRIM(${alias}.${col}::text) = bt.people_id))`;
+
+                    const buildCompletedItemsCte = () => {
+                        const parts = [
+                            `SELECT LOWER(TRIM(user_id::text)) AS actor_key, resourse_id::text AS resource_id
+                             FROM progress_data
+                             WHERE is_completed = TRUE AND resourse_id IS NOT NULL`,
+                            `SELECT LOWER(TRIM(user_id::text)) AS actor_key, resource_id::text AS resource_id
+                             FROM activity_submissions
+                             WHERE resource_id IS NOT NULL`
+                        ];
+                        if (hasTable('sessions') && hasCol('sessions', 'user_id') && hasCol('sessions', 'resource_id')) {
+                            parts.push(
+                                `SELECT LOWER(TRIM(user_id::text)) AS actor_key, resource_id::text AS resource_id
+                                 FROM sessions
+                                 WHERE resource_id IS NOT NULL`
+                            );
+                        }
+                        if (hasTable('practice_results') && hasCol('practice_results', 'user_id') && hasCol('practice_results', 'resource_id')) {
+                            parts.push(
+                                `SELECT LOWER(TRIM(user_id::text)) AS actor_key, resource_id::text AS resource_id
+                                 FROM practice_results
+                                 WHERE resource_id IS NOT NULL`
+                            );
+                        }
+                        if (hasTable('ii_test_attempts_logs') && hasCol('ii_test_attempts_logs', 'user_id') && hasCol('ii_test_attempts_logs', 'resource_id')) {
+                            const completedFilter = hasCol('ii_test_attempts_logs', 'is_completed')
+                                ? 'AND COALESCE(is_completed, TRUE) = TRUE'
+                                : '';
+                            parts.push(
+                                `SELECT LOWER(TRIM(user_id::text)) AS actor_key, resource_id::text AS resource_id
+                                 FROM ii_test_attempts_logs
+                                 WHERE resource_id IS NOT NULL ${completedFilter}`
+                            );
+                        }
+                        if (hasTable('test_attempts_logs') && hasCol('test_attempts_logs', 'user_id') && hasCol('test_attempts_logs', 'r_id')) {
+                            parts.push(
+                                `SELECT LOWER(TRIM(user_id::text)) AS actor_key, r_id::text AS resource_id
+                                 FROM test_attempts_logs
+                                 WHERE r_id IS NOT NULL`
+                            );
+                        }
+                        if (hasTable('activity_logs') && hasCol('activity_logs', 'user_id')) {
+                            parts.push(
+                                `SELECT
+                                    LOWER(TRIM(al.user_id::text)) AS actor_key,
+                                    COALESCE(
+                                        NULLIF(TRIM(al.target_id::text), ''),
+                                        NULLIF(TRIM(al.metadata->>'resource_id'), ''),
+                                        NULLIF(TRIM(al.metadata->>'r_id'), ''),
+                                        NULLIF(TRIM(al.metadata->>'name'), '')
+                                    ) AS resource_id
+                                 FROM activity_logs al
+                                 WHERE al.status = 'SUCCESS'
+                                   AND UPPER(COALESCE(al.action, '')) ~ '(COMPLETE|SUBMIT|END_VR|PRACTICE|MINDSPARK|VR_SESSION|VR_DATA)'`
+                            );
+                        }
+                        return parts.join('\n                                UNION\n                                ');
+                    };
+
+                    const buildLearningLogsCte = () => {
+                        const parts = [
+                            `SELECT LOWER(TRIM(user_id::text)) AS actor_key, resourse_id::text AS activity_key
+                             FROM progress_data
+                             WHERE resourse_id IS NOT NULL`
+                        ];
+                        if (hasTable('activity_logs') && hasCol('activity_logs', 'user_id')) {
+                            parts.push(
+                                `SELECT
+                                    LOWER(TRIM(al.user_id::text)) AS actor_key,
+                                    COALESCE(
+                                        NULLIF(TRIM(al.target_id::text), ''),
+                                        NULLIF(TRIM(al.metadata->>'resource_id'), ''),
+                                        NULLIF(TRIM(al.metadata->>'name'), ''),
+                                        NULLIF(TRIM(al.metadata->>'endpoint'), ''),
+                                        CONCAT(COALESCE(al.module, ''), ':', COALESCE(al.action, ''), ':', al.id::text)
+                                    ) AS activity_key
+                                 FROM activity_logs al
+                                 WHERE al.status = 'SUCCESS'
+                                   AND UPPER(COALESCE(al.action, '')) !~ '^(GET_|POST_V1|REFRESH|USER_LOGIN|VR_LOGIN|VR_LOGOUT)'`
+                            );
+                        }
+                        return parts.join('\n                                UNION\n                                ');
+                    };
+
+                    const buildActivityEventsCte = () => {
+                        const events = [
+                            `SELECT
+                                LOWER(TRIM(pd.user_id::text)) AS actor_key,
+                                pd.resourse_id::text AS resource_id,
+                                NULL::text AS fallback_label,
+                                pd.updated_at AS updated_at,
+                                COALESCE(pd.is_completed, FALSE) AS is_completed
+                             FROM progress_data pd`,
+                            `SELECT
+                                LOWER(TRIM(ass.user_id::text)) AS actor_key,
+                                ass.resource_id::text AS resource_id,
+                                NULL::text AS fallback_label,
+                                ass.submitted_at AS updated_at,
+                                TRUE AS is_completed
+                             FROM activity_submissions ass`
+                        ];
+                        if (hasTable('sessions') && hasCol('sessions', 'user_id') && hasCol('sessions', 'resource_id')) {
+                            const ts = pickTsCol('sessions', ['updated_at', 'created_at', 'submitted_at']);
+                            events.push(
+                                `SELECT
+                                    LOWER(TRIM(s.user_id::text)) AS actor_key,
+                                    s.resource_id::text AS resource_id,
+                                    NULL::text AS fallback_label,
+                                    ${ts ? `s.${ts}` : 'NULL::timestamptz'} AS updated_at,
+                                    TRUE AS is_completed
+                                 FROM sessions s
+                                 WHERE s.resource_id IS NOT NULL`
+                            );
+                        }
+                        if (hasTable('practice_results') && hasCol('practice_results', 'user_id') && hasCol('practice_results', 'resource_id')) {
+                            const ts = pickTsCol('practice_results', ['updated_at', 'created_at']);
+                            events.push(
+                                `SELECT
+                                    LOWER(TRIM(pr.user_id::text)) AS actor_key,
+                                    pr.resource_id::text AS resource_id,
+                                    NULL::text AS fallback_label,
+                                    ${ts ? `pr.${ts}` : 'NULL::timestamptz'} AS updated_at,
+                                    TRUE AS is_completed
+                                 FROM practice_results pr
+                                 WHERE pr.resource_id IS NOT NULL`
+                            );
+                        }
+                        if (hasTable('ii_test_attempts_logs') && hasCol('ii_test_attempts_logs', 'user_id') && hasCol('ii_test_attempts_logs', 'resource_id')) {
+                            const ts = pickTsCol('ii_test_attempts_logs', ['completed_time', 'started_time', 'created_at', 'updated_at']);
+                            const completedExpr = hasCol('ii_test_attempts_logs', 'is_completed')
+                                ? 'COALESCE(ii.is_completed, FALSE)'
+                                : 'TRUE';
+                            events.push(
+                                `SELECT
+                                    LOWER(TRIM(ii.user_id::text)) AS actor_key,
+                                    ii.resource_id::text AS resource_id,
+                                    NULL::text AS fallback_label,
+                                    ${ts ? `ii.${ts}` : 'NULL::timestamptz'} AS updated_at,
+                                    ${completedExpr} AS is_completed
+                                 FROM ii_test_attempts_logs ii
+                                 WHERE ii.resource_id IS NOT NULL`
+                            );
+                        }
+                        if (hasTable('test_attempts_logs') && hasCol('test_attempts_logs', 'user_id') && hasCol('test_attempts_logs', 'r_id')) {
+                            const ts = pickTsCol('test_attempts_logs', ['created_at', 'attempted_at', 'updated_at']);
+                            events.push(
+                                `SELECT
+                                    LOWER(TRIM(tl.user_id::text)) AS actor_key,
+                                    tl.r_id::text AS resource_id,
+                                    NULL::text AS fallback_label,
+                                    ${ts ? `tl.${ts}` : 'NULL::timestamptz'} AS updated_at,
+                                    TRUE AS is_completed
+                                 FROM test_attempts_logs tl
+                                 WHERE tl.r_id IS NOT NULL`
+                            );
+                        }
+                        if (hasTable('activity_logs') && hasCol('activity_logs', 'user_id') && hasCol('activity_logs', 'created_at')) {
+                            events.push(
+                                `SELECT
+                                    LOWER(TRIM(al.user_id::text)) AS actor_key,
+                                    NULLIF(TRIM(al.target_id::text), '') AS resource_id,
+                                    COALESCE(
+                                        NULLIF(al.metadata->>'name', ''),
+                                        NULLIF(al.metadata->>'title', ''),
+                                        NULLIF(al.metadata->>'resource_name', ''),
+                                        NULLIF(al.metadata->>'module_name', ''),
+                                        NULLIF(CONCAT_WS(' - ', NULLIF(al.module, ''), NULLIF(al.action, '')), '')
+                                    ) AS fallback_label,
+                                    al.created_at AS updated_at,
+                                    CASE
+                                        WHEN UPPER(COALESCE(al.action, '')) ~ '(COMPLETE|SUBMIT|END_VR|PRACTICE)' THEN TRUE
+                                        ELSE FALSE
+                                    END AS is_completed
+                                 FROM activity_logs al
+                                 WHERE al.user_id IS NOT NULL
+                                   AND UPPER(COALESCE(al.action, '')) !~ '^(GET_|POST_V1)'`
+                            );
+                        }
+                        return events.join('\n                                UNION ALL\n                                ');
+                    };
+
+                    // 1. Total trainees assigned to this instructor's batches
+                    const getTotalTrainees = new Promise((res, rej) => {
+                        client.query(
+                            `SELECT COUNT(DISTINCT LOWER(TRIM(ud.user_email)))::int AS total_trainees
+                             FROM batch_people_data bpd
+                             JOIN user_data ud ON LOWER(TRIM(bpd.user_id)) = LOWER(TRIM(ud.user_email))
+                             WHERE ud.user_role = '103'
+                             AND bpd.batch_id && $1::varchar[];`,
+                            [batchIds],
+                            (err, result) => (err ? rej(err) : res(result.rows[0]))
+                        );
+                    });
+
+                    // 2. Total batches associated with this instructor
+                    const totalBatches = batchIds.length;
+
+                    // 3. Batch-wise progress
+                    const completedItemsSql = buildCompletedItemsCte();
+                    const learningLogsSql = buildLearningLogsCte();
+                    const getBatchProgress = new Promise((res, rej) => {
+                        client.query(
+                            `WITH batch_trainees AS (
+                                SELECT DISTINCT
+                                    assigned.b_id,
+                                    LOWER(TRIM(ud.user_email)) AS trainee_email,
+                                    NULLIF(TRIM(ud.people_id::text), '') AS people_id
+                                FROM batch_people_data bpd
+                                CROSS JOIN LATERAL unnest(bpd.batch_id) AS assigned(b_id)
+                                JOIN user_data ud ON LOWER(TRIM(bpd.user_id)) = LOWER(TRIM(ud.user_email))
+                                WHERE ud.user_role = '103'
+                                  AND assigned.b_id = ANY($1::varchar[])
+                            ),
+                            batch_trainee_counts AS (
+                                SELECT
+                                    b_id,
+                                    COUNT(DISTINCT trainee_email) AS trainee_count
+                                FROM batch_trainees
+                                GROUP BY b_id
+                            ),
+                            batch_certs AS (
+                                SELECT DISTINCT
+                                    bd.batch_id,
+                                    CASE
+                                        WHEN cert.val ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                                            THEN cert.val::uuid
+                                    END AS certificate_id
+                                FROM batch_data bd
+                                CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(bd.certification_data, '[]'::jsonb)) AS cert(val)
+                                WHERE bd.batch_id = ANY($1::varchar[])
+                            ),
+                            batch_resources_primary AS (
+                                SELECT DISTINCT
+                                    bc.batch_id,
+                                    rd.resource_id
+                                FROM batch_certs bc
+                                JOIN learning_module lm ON lm.certificate_id = bc.certificate_id
+                                JOIN resource_data rd ON rd.learning_module_id = lm.learning_module_id
+                                WHERE bc.certificate_id IS NOT NULL
+                                  AND COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
+                                UNION
+                                SELECT DISTINCT
+                                    bc.batch_id,
+                                    rd.resource_id
+                                FROM batch_certs bc
+                                JOIN chapter_data cd ON cd.course_id = bc.certificate_id
+                                JOIN module_data md ON md.chapter_id = cd.chapter_id
+                                JOIN resource_data rd ON rd.learning_module_id = md.module_id
+                                WHERE bc.certificate_id IS NOT NULL
+                                  AND COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
+                            ),
+                            all_curriculum_resources AS (
+                                SELECT DISTINCT rd.resource_id
+                                FROM learning_module lm
+                                JOIN resource_data rd ON rd.learning_module_id = lm.learning_module_id
+                                WHERE COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
+                            ),
+                            total_resources_primary AS (
+                                SELECT
+                                    batch_id,
+                                    COUNT(DISTINCT resource_id) AS total_res
+                                FROM batch_resources_primary
+                                GROUP BY batch_id
+                            ),
+                            completed_items AS (
+                                ${completedItemsSql}
+                            ),
+                            learning_logs AS (
+                                ${learningLogsSql}
+                            ),
+                            completed_resources_scoped AS (
+                                SELECT
+                                    bt.b_id,
+                                    COUNT(DISTINCT (bt.trainee_email, br.resource_id)) AS completed_res
+                                FROM batch_trainees bt
+                                JOIN batch_resources_primary br ON br.batch_id = bt.b_id
+                                JOIN completed_items ci
+                                  ON ${traineeMatchSql('ci', 'actor_key')}
+                                 AND ci.resource_id = br.resource_id::text
+                                GROUP BY bt.b_id
+                            ),
+                            completed_resources_any AS (
+                                SELECT
+                                    bt.b_id,
+                                    COUNT(DISTINCT (bt.trainee_email, rd.resource_id)) AS completed_res
+                                FROM batch_trainees bt
+                                JOIN completed_items ci ON ${traineeMatchSql('ci', 'actor_key')}
+                                JOIN resource_data rd ON rd.resource_id::text = ci.resource_id
+                                WHERE COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
+                                GROUP BY bt.b_id
+                            ),
+                            batch_activity_items AS (
+                                SELECT
+                                    bt.b_id,
+                                    COUNT(DISTINCT (bt.trainee_email, ll.activity_key)) AS activity_cnt
+                                FROM batch_trainees bt
+                                JOIN learning_logs ll ON ${traineeMatchSql('ll', 'actor_key')}
+                                GROUP BY bt.b_id
+                            )
+                            SELECT
+                                bd.batch_name,
+                                CASE
+                                    WHEN COALESCE(tr.total_res, 0) > 0 THEN tr.total_res
+                                    ELSE (SELECT COUNT(*)::int FROM all_curriculum_resources)
+                                END::int AS total_resources,
+                                CASE
+                                    WHEN COALESCE(crs.completed_res, 0) > 0 THEN crs.completed_res
+                                    WHEN COALESCE(cra.completed_res, 0) > 0 THEN cra.completed_res
+                                    ELSE COALESCE(bai.activity_cnt, 0)
+                                END::int AS completed_resources,
+                                CASE
+                                    WHEN COALESCE(btc.trainee_count, 0) = 0 THEN 0
+                                    WHEN COALESCE(tr.total_res, 0) > 0 AND COALESCE(crs.completed_res, 0) > 0 THEN LEAST(
+                                        100,
+                                        ROUND((crs.completed_res::numeric / (tr.total_res * btc.trainee_count)::numeric) * 100, 2)
+                                    )
+                                    WHEN COALESCE(cra.completed_res, 0) > 0
+                                      AND GREATEST(COALESCE(tr.total_res, 0), (SELECT COUNT(*) FROM all_curriculum_resources)) > 0 THEN LEAST(
+                                        100,
+                                        ROUND((cra.completed_res::numeric / (COALESCE(NULLIF(tr.total_res, 0), (SELECT COUNT(*) FROM all_curriculum_resources)) * btc.trainee_count)::numeric) * 100, 2)
+                                    )
+                                    WHEN COALESCE(bai.activity_cnt, 0) > 0 THEN LEAST(
+                                        100,
+                                        GREATEST(
+                                            1,
+                                            ROUND((bai.activity_cnt::numeric / (GREATEST(COALESCE(NULLIF(tr.total_res, 0), (SELECT COUNT(*) FROM all_curriculum_resources), 10), 1) * btc.trainee_count)::numeric) * 100, 2)
+                                        )
+                                    )
+                                    ELSE 0
+                                END AS progress_percentage
+                            FROM batch_data bd
+                            LEFT JOIN batch_trainee_counts btc ON bd.batch_id = btc.b_id
+                            LEFT JOIN total_resources_primary tr ON bd.batch_id = tr.batch_id
+                            LEFT JOIN completed_resources_scoped crs ON bd.batch_id = crs.b_id
+                            LEFT JOIN completed_resources_any cra ON bd.batch_id = cra.b_id
+                            LEFT JOIN batch_activity_items bai ON bd.batch_id = bai.b_id
+                            WHERE bd.batch_id = ANY($1::varchar[])
+                            ORDER BY bd.batch_name ASC;`,
+                            [batchIds],
+                            (err, result) => (err ? rej(err) : res(result.rows))
+                        );
+                    });
+
+                    // 4. Top performing trainees
+                    const getTopTrainees = new Promise((res, rej) => {
+                        client.query(
+                            `WITH batch_trainees AS (
+                                SELECT DISTINCT
+                                    LOWER(TRIM(ud.user_email)) AS trainee_email,
+                                    NULLIF(TRIM(ud.people_id::text), '') AS people_id,
+                                    ud.user_name,
+                                    ud.user_email
+                                FROM user_data ud
+                                JOIN batch_people_data bpd ON LOWER(TRIM(ud.user_email)) = LOWER(TRIM(bpd.user_id))
+                                WHERE ud.user_role = '103'
+                                  AND bpd.batch_id && $1::varchar[]
+                            ),
+                            completed_items AS (
+                                ${completedItemsSql}
+                            ),
+                            learning_logs AS (
+                                ${learningLogsSql}
+                            ),
+                            resource_counts AS (
+                                SELECT
+                                    bt.trainee_email,
+                                    COUNT(DISTINCT ci.resource_id)::int AS completed_count
+                                FROM batch_trainees bt
+                                JOIN completed_items ci ON ${traineeMatchSql('ci', 'actor_key')}
+                                JOIN resource_data rd ON rd.resource_id::text = ci.resource_id
+                                WHERE COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
+                                GROUP BY bt.trainee_email
+                            ),
+                            activity_counts AS (
+                                SELECT
+                                    bt.trainee_email,
+                                    COUNT(DISTINCT ll.activity_key)::int AS activity_count
+                                FROM batch_trainees bt
+                                JOIN learning_logs ll ON ${traineeMatchSql('ll', 'actor_key')}
+                                GROUP BY bt.trainee_email
+                            )
+                            SELECT
+                                bt.user_name,
+                                bt.user_email,
+                                COALESCE(NULLIF(rc.completed_count, 0), ac.activity_count, 0)::int AS completed_count
+                            FROM batch_trainees bt
+                            LEFT JOIN resource_counts rc ON rc.trainee_email = bt.trainee_email
+                            LEFT JOIN activity_counts ac ON ac.trainee_email = bt.trainee_email
+                            WHERE COALESCE(rc.completed_count, 0) > 0
+                               OR COALESCE(ac.activity_count, 0) > 0
+                            GROUP BY bt.user_name, bt.user_email, rc.completed_count, ac.activity_count
+                            ORDER BY completed_count DESC, bt.user_name ASC
+                            LIMIT 5;`,
+                            [batchIds],
+                            (err, result) => (err ? rej(err) : res(result.rows))
+                        );
+                    });
+
+                    // 5. Recent activity
+                    const activityEventsSql = buildActivityEventsCte();
+                    const getRecentActivity = new Promise((res, rej) => {
+                        client.query(
+                            `WITH batch_trainees AS (
+                                SELECT DISTINCT
+                                    LOWER(TRIM(ud.user_email)) AS trainee_email,
+                                    NULLIF(TRIM(ud.people_id::text), '') AS people_id,
+                                    ud.user_name
+                                FROM user_data ud
+                                JOIN batch_people_data bpd ON LOWER(TRIM(ud.user_email)) = LOWER(TRIM(bpd.user_id))
+                                WHERE ud.user_role = '103'
+                                  AND bpd.batch_id && $1::varchar[]
+                            ),
+                            activity_events AS (
+                                ${activityEventsSql}
+                            )
+                            SELECT
+                                bt.user_name,
+                                COALESCE(rd.resource_name, ae.fallback_label, 'Training Activity') AS resource_name,
+                                MAX(ae.updated_at) AS updated_at,
+                                BOOL_OR(COALESCE(ae.is_completed, TRUE)) AS is_completed
+                            FROM activity_events ae
+                            JOIN batch_trainees bt ON ${traineeMatchSql('ae', 'actor_key')}
+                            LEFT JOIN resource_data rd ON ae.resource_id = rd.resource_id::text
+                            WHERE rd.resource_name IS NOT NULL OR ae.fallback_label IS NOT NULL
+                            GROUP BY bt.trainee_email, bt.user_name, COALESCE(rd.resource_name, ae.fallback_label, 'Training Activity')
+                            ORDER BY MAX(ae.updated_at) DESC NULLS LAST
+                            LIMIT 5;`,
+                            [batchIds],
+                            (err, result) => (err ? rej(err) : res(result.rows))
+                        );
+                    });
+
+                    Promise.all([getTotalTrainees, getBatchProgress, getTopTrainees, getRecentActivity])
+                        .then(([totalTraineeRow, batchProgress, topTrainees, recentActivity]) => {
+                            resolve({
+                                totalTrainees: totalTraineeRow?.total_trainees || 0,
+                                totalBatches,
+                                totalVolumes: totalVolumeRow?.total_volumes || 0,
+                                volumeSizes: volumeSizes || [],
+                                batchProgress: batchProgress || [],
+                                topTrainees: topTrainees || [],
+                                recentActivity: recentActivity || []
+                            });
+                        })
+                        .catch(reject);
+                })
+                .catch(reject);
         }
 
         // ─── Unauthorized ───────────────────────────────────────────────

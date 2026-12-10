@@ -49,7 +49,7 @@ function SideBar({ handleButtonOpen, buttonOpen }) {
       }`}>
       <div className="relative">
         <div
-          className={`absolute top-20 left-0 ${buttonOpen === false ? "left-9" : "left-[185px]"
+          className={`absolute top-[92px] left-0 ${buttonOpen === false ? "left-9" : "left-[185px]"
             } z-50 rounded-full border border-[#cfe3bb] bg-white p-1 text-[#719f2c] shadow-[0_8px_18px_-8px_rgba(72,104,30,0.45)] transition hover:scale-105`}
         >
           <button onClick={() => handleButtonOpen()} aria-label={buttonOpen === false ? "Expand sidebar" : "Collapse sidebar"} className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-[#8DC63F]/10">
@@ -65,7 +65,11 @@ function SideBar({ handleButtonOpen, buttonOpen }) {
           aria-label="ANU Learning Hub"
           className="w-full flex justify-center transition hover:opacity-80 cursor-pointer"
         >
-          <img src={logo} alt="ANU Learning Hub" className="w-full h-auto max-h-10 object-contain" />
+          <img
+            src={logo}
+            alt="ANU Learning Hub"
+            className={`${buttonOpen === false ? "h-9" : "h-14"} w-auto max-w-full object-contain shrink-0`}
+          />
         </button>
         {buttonOpen !== false && (
           <button
