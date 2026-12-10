@@ -44,4 +44,12 @@ const courseMappingReadScope = (requester, alias = 'cm', parameterNumber = 1) =>
     return null;
 };
 
-module.exports = { courseMappingOwnership, courseMappingReadScope };
+const traineeCourseAssignmentClause = (alias, emailParameter) => `
+    ${alias}.student_ids ? $${emailParameter}
+    AND (${alias}.batch_id IS NULL OR EXISTS (
+        SELECT 1 FROM public.batch_people_data bpd
+        WHERE bpd.user_id = $${emailParameter}
+          AND ${alias}.batch_id = ANY(bpd.batch_id)
+    ))`;
+
+module.exports = { courseMappingOwnership, courseMappingReadScope, traineeCourseAssignmentClause };

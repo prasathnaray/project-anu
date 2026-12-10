@@ -489,6 +489,9 @@ const volumePlacementController = async(req, res) => {
 const getVolumePlacementsController = async(req, res) => {
     const requester = req.user;
     const volume_id = req.params.volume_id || req.query.volume_id || null;
+    if (volume_id && !isUuid(volume_id)) {
+        return res.status(400).json({ error: 'Invalid volume ID.' });
+    }
     try {
         const result = await getVolumePlacementsModel(requester, volume_id);
         if (result.code && result.code !== 200) {

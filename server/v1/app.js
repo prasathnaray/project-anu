@@ -107,6 +107,7 @@ const skillCompetencyRouter = require('./routes/skillCompetencyRoute.js');
 const performanceMetricsRouter = require('./routes/performanceMetricsRoute.js');
 const reattRouter = require('./routes/reattRoute.js');
 const challengeRouter = require('./routes/challengeRoute.js');
+const ufcTestRouter = require('./routes/ufcTestRoute.js');
 //questions
 const questionsRouter = require('./routes/questionsRoute.js');
 //Auth middleware
@@ -283,6 +284,7 @@ app.use('/api/v1/', Authenticate, skillCompetencyRouter);
 app.use('/api/v1/', Authenticate, performanceMetricsRouter);
 app.use('/api/v1/', Authenticate, reattRouter);
 app.use('/api/v1/', Authenticate, challengeRouter);
+app.use('/api/v1/', Authenticate, ufcTestRouter);
 app.use((err, req, res, next) => {
     if (err?.code === 'EAI_AGAIN') {
         res.set('Retry-After', '2');

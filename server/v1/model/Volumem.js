@@ -2,6 +2,7 @@ const client = require('../utils/conn.js');
 const {startVolumeConversion} = require('../utils/startPythonProcess.js');
 const { ROLES, COURSE_EDITOR_ROLES } = require('../Auth/authorization.js');
 const { volumeAccessScope, volumeReadScope, volumeUploaderScope } = require('../Auth/volumeAuthorization.js');
+const { traineeCourseAssignmentClause } = require('../Auth/courseMappingAuthorization.js');
 
 const denied = (message) => ({ status: 'Forbidden', code: 403, message });
 const visibleVolumeRows = (requester, rows) => {
@@ -597,6 +598,39 @@ const placedVolumeConversionModel = (requester, volume_id, placed_url) => {
       })
 }
 const getVolumePlacementsModel = (requester, volume_id = null) => {
+    if (Number(requester?.role) === ROLES.TRAINEE) {
+        if (!volume_id || !requester.user_mail || !requester.centre_id) {
+            return Promise.resolve(denied('You do not have permission to view volume placements.'));
+        }
+        return (async () => {
+            const access = await client.query(`
+                SELECT EXISTS (
+                    SELECT 1 FROM public.volumes v
+                    JOIN public.course_mapping cm
+                      ON (cm.volume_id = v.volume_id OR EXISTS (
+                          SELECT 1 FROM public.cluster_volumes cv
+                          WHERE cv.cluster_id = cm.cluster_id AND cv.volume_id = v.volume_id
+                      ))
+                    WHERE v.volume_id = $1::uuid
+                      AND v.ownership_review_required = false
+                      AND cm.owner_scope = 'institution'
+                      AND cm.owner_centre_id = $2::uuid
+                      AND ${traineeCourseAssignmentClause('cm', 3)}
+                ) AS allowed
+            `, [volume_id, requester.centre_id, requester.user_mail]);
+            if (!access.rows[0]?.allowed) {
+                return denied('You do not have permission to view volume placements.');
+            }
+            const result = await client.query(`
+                SELECT vp.*, v.volume_name
+                FROM public.volume_placements vp
+                JOIN public.volumes v ON v.volume_id = vp.volume_id
+                WHERE vp.volume_id = $1::uuid AND v.ownership_review_required = false
+                ORDER BY vp.created_at DESC
+            `, [volume_id]);
+            return { status: 'Success', code: 200, data: result.rows };
+        })();
+    }
     return new Promise((resolve, reject) => {
         const scope = volumeAccessScope(requester, 'v', 1);
         if (!scope) return resolve(denied('You do not have permission to view volume placements.'));
