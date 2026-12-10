@@ -507,7 +507,7 @@ function SideBar({ handleButtonOpen, buttonOpen }) {
                       : "text-gray-500 hover:bg-[#8DC63F] hover:text-white"
                     }`}
                 >
-                  <BookText size={20} />
+                  <BookText size={20} className="shrink-0" />
                   <div className={`${buttonOpen === false ? "hidden" : "text-md"}`}>Certifications</div>
                 </button>
               </li>
