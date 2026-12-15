@@ -45,7 +45,8 @@ function Login() {
             [name]: value,
         }))
    }
-   const handleForgotPassword = () => setShowModal(true);
+   // Restore the forgot password link when OTP leaves the sandbox.
+   // const handleForgotPassword = () => setShowModal(true);
    //handle Login API
    const handleSubmit = async(e) => {
         e.preventDefault();
@@ -164,7 +165,7 @@ function Login() {
               </div>
             </div>
             <div>
-              <div className="mb-2 flex items-center justify-between"><label htmlFor="user_password" className="block text-sm font-semibold text-slate-700">Password</label><button type="button" onClick={handleForgotPassword} className="text-xs font-semibold text-[#719f2c] transition hover:text-[#527a1f]">Forgot password?</button></div>
+              <div className="mb-2 flex items-center justify-between"><label htmlFor="user_password" className="block text-sm font-semibold text-slate-700">Password</label>{/* <button type="button" onClick={handleForgotPassword} className="text-xs font-semibold text-[#719f2c] transition hover:text-[#527a1f]">Forgot password?</button> */}</div>
               <div className="relative">
                 <LockIcon size={18} strokeWidth={2} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input id="user_password" type={type} autoComplete="current-password" placeholder="Enter your password" value={userData.user_password} onChange={handleChange} name="user_password" required className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-12 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#8DC63F] focus:ring-4 focus:ring-[#8DC63F]/10" />
