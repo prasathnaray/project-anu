@@ -1,0 +1,27 @@
+info:
+  name: UFC test api
+  type: http
+  seq: 31
+
+http:
+  method: PUT
+  url: https://api-v1.anuxr.com/api/v1/ufc-tests/123e4567-e89b-12d3-a456-426614174000
+  body:
+    type: json
+    data: |-
+      {
+        "challenge_1_score": 8,
+        "challenge_2_score": 7.5,
+        "challenge_3_score": 9,
+        "overall_score": 8.2
+      }
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX21haWwiOiJyb2hpbnRoQGh0aWMuaWl0bS5hYy5pbiIsInJvbGUiOiIxMDMiLCJjZW50cmVfaWQiOiIwMWM2OWJkMS1kNjJlLTQ4M2UtYjA5Zi1mMTRhMmYwZjQzZWQiLCJjZW50ZXJfbmFtZSI6IkhUSUMgSW50ZXJuYWwgVGVhbSIsInNpZCI6IjI5Y2QwYzNjLTczOTYtNDUwZi1iOGFmLTMzMDhkYjdhMGM5ZSIsImlzVlIiOmZhbHNlLCJsb2dpblNvdXJjZSI6Ik5vcm1hbCBCcm93c2VyIiwiZGV2aWNlIjoiYnJvd3NlciIsImlhdCI6MTc5NzQxMzg0Mn0.Vt01-z0SvWPsZZUpH3tM7XcW83aN3p4BT0Yxx-JxqN0
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
