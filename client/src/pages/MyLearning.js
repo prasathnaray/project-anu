@@ -5458,6 +5458,24 @@ async function fetchMindSparkAttemptDetails(resourceId, token, sessionId = '') {
  * one belonging to this batch, so we filter rawData by batchCert.certId first.
  * After that filter, the cert label is simply batchCert.certName — no guessing.
  */
+const isRemovedUfcProbeMovementsMindSpark = (item, batchCert) => {
+  const certLabel = normalizeCertTabLabel(
+    batchCert?.certById?.[item?.certificate_id] ?? item?.certificate_name ?? item?.course_name ?? '',
+    item?.certificate_id
+  );
+  if (certLabel !== 'UFC') return false;
+  const modLabel = normalizeModuleSortLabel(item?.unit_name || item?.module_name || item?.course_name || '');
+  if (modLabel !== 'Probe Movements') return false;
+  const topicKey = normalizeSortKey(item?.resource_topic || '');
+  const nameKey = normalizeSortKey(item?.resource_name || '');
+  return (topicKey === 'probe movements' || !topicKey) && (
+    nameKey === 'mindsparks - probe movements' ||
+    nameKey === 'mind sparks - probe movements' ||
+    nameKey === 'mindsparks - probe movement' ||
+    nameKey === 'mind sparks - probe movement'
+  );
+};
+
 function transformApiData(apiResponse, batchCert = null, batchCertificateIds = [], activityLastScores = []) {
   const { data: rawData = [], reAttempts = [] } = apiResponse;
   const batchCertIds = new Set((batchCert?.certIds || []).filter(Boolean));
@@ -5473,7 +5491,8 @@ function transformApiData(apiResponse, batchCert = null, batchCertificateIds = [
   const data = allowedCertificateIds.size > 0
     ? rawData.filter(item =>
       allowedCertificateIds.has(item.certificate_id) &&
-      item.is_hidden !== true
+      item.is_hidden !== true &&
+      !isRemovedUfcProbeMovementsMindSpark(item, batchCert)
     )
     : [];
 

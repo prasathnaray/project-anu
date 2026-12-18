@@ -2192,6 +2192,35 @@ const RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL = `
   )
 `;
 
+const HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL = `
+  lower(trim(coalesce(rd.resource_topic, ''))) = lower('Probe movements')
+  AND regexp_replace(lower(coalesce(rd.resource_name, '')), '[^a-z0-9]+', '', 'g') IN (
+    'mindsparksprobemovement',
+    'mindsparksprobemovements',
+    'minsparksprobemovement',
+    'minsparksprobemovements'
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM learning_module hidden_ufc_lm
+    WHERE hidden_ufc_lm.learning_module_id = rd.learning_module_id
+      AND (
+        hidden_ufc_lm.certificate_id = '24d9e2c4-42b0-4133-b801-d8cace4600f5'
+        OR EXISTS (
+          SELECT 1
+          FROM certification_data hidden_ufc_cd
+          WHERE hidden_ufc_cd.certificate_id = hidden_ufc_lm.certificate_id
+            AND lower(trim(coalesce(hidden_ufc_cd.certificate_name, ''))) = lower('UFC')
+        )
+      )
+      AND (
+        lower(trim(coalesce(hidden_ufc_lm.course_name, ''))) = lower('Probe Movements')
+        OR lower(trim(coalesce(hidden_ufc_lm.module_name, ''))) = lower('Probe Movements')
+        OR lower(trim(coalesce(hidden_ufc_lm.unit_name, ''))) = lower('Probe Movements')
+      )
+  )
+`;
+
 const TOPIC_ORDER = TOPIC_ORDER_ALIASES.reduce((orderMap, entry) => {
   for (const alias of entry.aliases) {
     orderMap[normalizeOrderToken(alias)] = entry.order;
@@ -3746,6 +3775,7 @@ const indDatauuid = (requester, people_id, isVr = true) => {
           rd.resource_topic,
           rd.display_order,
           CASE
+            WHEN ${HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL} THEN true
             WHEN ${RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL} THEN false
             ELSE COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false)
           END AS is_hidden,
@@ -3758,6 +3788,7 @@ const indDatauuid = (requester, people_id, isVr = true) => {
         JOIN learning_module lm ON lm.certificate_id = ac.certificate_id
         JOIN resource_data rd
           ON rd.learning_module_id = lm.learning_module_id
+         AND NOT (${HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL})
          AND (
            COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
            OR (${RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL})
@@ -3917,6 +3948,7 @@ const indDatauuid = (requester, people_id, isVr = true) => {
         lm.certificate_id, lm.course_name, lm.module_name, lm.unit_name, lm.learning_module_id,
         rd.resource_id, rd.resource_name, rd.resource_type, rd.resource_topic, rd.display_order,
         CASE
+          WHEN ${HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL} THEN true
           WHEN ${RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL} THEN false
           ELSE COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false)
         END AS is_hidden,
@@ -3927,6 +3959,7 @@ const indDatauuid = (requester, people_id, isVr = true) => {
       CROSS JOIN learning_module lm
       LEFT JOIN resource_data rd
         ON lm.learning_module_id = rd.learning_module_id
+       AND NOT (${HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL})
        AND (
          COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
          OR (${RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL})
@@ -3963,6 +3996,7 @@ const indDatauuid = (requester, people_id, isVr = true) => {
       FROM progress_data pd
       LEFT JOIN resource_data rd
         ON pd.resourse_id = rd.resource_id
+       AND NOT (${HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL})
        AND (
          COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
          OR (${RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL})
@@ -3975,6 +4009,7 @@ const indDatauuid = (requester, people_id, isVr = true) => {
         WHERE people_id = $1
       )
       AND pd.is_completed = TRUE
+      AND NOT (${HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL})
       AND (
         COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
         OR (${RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL})
@@ -4068,6 +4103,7 @@ const indDatauuid = (requester, people_id, isVr = true) => {
       FROM learning_module lm
       LEFT JOIN resource_data rd
         ON lm.learning_module_id = rd.learning_module_id
+       AND NOT (${HIDDEN_UFC_PROBE_MOVEMENTS_MINDSPARK_SQL})
        AND (
          COALESCE((to_jsonb(rd)->>'is_hidden')::boolean, false) IS NOT TRUE
          OR (${RESTORED_BTC_BIOMETRY_PROBE_MINDSPARK_SQL})

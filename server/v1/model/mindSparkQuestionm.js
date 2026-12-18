@@ -47,9 +47,9 @@ const UFC_ANATOMICAL_PLANES_MINDSPARK_QUESTIONS = [
         question_type: 'MATCHING',
         prompt: 'Drag and drop the correct anatomical planes',
         options: [
-            { key: '1', value: '1', text: 'Transverse Plane' },
-            { key: '2', value: '2', text: 'Coronal Plane' },
-            { key: '3', value: '3', text: 'Sagittal Plane' },
+            { key: 'A', value: '1', text: 'Transverse Plane' },
+            { key: 'B', value: '2', text: 'Coronal Plane' },
+            { key: 'C', value: '3', text: 'Sagittal Plane' },
         ],
         correct_answer: {
             answer: 'Transverse Plane, Coronal Plane, Sagittal Plane',
@@ -77,9 +77,9 @@ const UFC_ANATOMICAL_PLANES_MINDSPARK_QUESTIONS = [
         question_type: 'MATCHING',
         prompt: 'Match the given anatomical planes of the spine using a drag-and-drop activity.',
         options: [
-            { key: '1', value: '1', text: 'Transverse plane' },
-            { key: '2', value: '2', text: 'Coronal plane' },
-            { key: '3', value: '3', text: 'Sagittal plane' },
+            { key: 'A', value: '1', text: 'Transverse plane' },
+            { key: 'B', value: '2', text: 'Coronal plane' },
+            { key: 'C', value: '3', text: 'Sagittal plane' },
         ],
         correct_answer: {
             answer: 'Transverse plane, Coronal plane, Sagittal plane',
@@ -310,6 +310,557 @@ const UFC_PROBE_ORIENTATION_MINDSPARK_QUESTIONS = [
     },
 ];
 
+const UFC_ECHO_DOSE_TRUE_FALSE_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'TRUE_FALSE',
+        prompt: 'The notch marker on the ultrasound probe should always correspond to the orientation marker displayed on the ultrasound screen.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'True',
+            answer: 'True',
+        },
+        feedback_correct: 'Correct! The probe notch must align with the on-screen orientation marker to maintain proper anatomical direction.',
+        feedback_wrong: 'Incorrect! The probe notch and screen marker should correspond to ensure correct image orientation.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! The probe notch must align with the on-screen orientation marker to maintain proper anatomical direction.',
+                case2: 'Incorrect! The probe notch and screen marker should correspond to ensure correct image orientation.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'TRUE_FALSE',
+        prompt: 'In a transverse abdominal scan, the probe notch is typically directed toward the patient’s head.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'False',
+            answer: 'False',
+        },
+        feedback_correct: 'Correct! In a transverse scan, the probe notch is usually directed toward the patient’s right side.',
+        feedback_wrong: 'Incorrect! In a transverse view, the notch typically points toward the patient’s right, not the head.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! In a transverse scan, the probe notch is usually directed toward the patient’s right side.',
+                case2: 'Incorrect! In a transverse view, the notch typically points toward the patient’s right, not the head.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'TRUE_FALSE',
+        prompt: 'In a sagittal scan, the probe notch is generally directed toward the patient’s head.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'True',
+            answer: 'True',
+        },
+        feedback_correct: 'Correct! In sagittal orientation, the probe notch usually points toward the patient’s head.',
+        feedback_wrong: 'Incorrect! In sagittal scans, the notch is typically directed toward the head to maintain proper superior–inferior orientation.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! In sagittal orientation, the probe notch usually points toward the patient’s head.',
+                case2: 'Incorrect! In sagittal scans, the notch is typically directed toward the head to maintain proper superior–inferior orientation.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 4,
+        question_type: 'TRUE_FALSE',
+        prompt: 'Changing the probe orientation does not affect image direction.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'False',
+            answer: 'False',
+        },
+        feedback_correct: 'Correct! Probe orientation directly affects image direction, and the notch marker must be considered.',
+        feedback_wrong: 'Incorrect! Probe orientation and notch marker position directly influence image direction.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! Probe orientation directly affects image direction, and the notch marker must be considered.',
+                case2: 'Incorrect! Probe orientation and notch marker position directly influence image direction.',
+            },
+        },
+    },
+];
+
+const UFC_KNOBOLOGY_FUNCTION_OF_KNOBS_MINDSPARK_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'MCQ',
+        prompt: 'Which part of the ultrasound machine displays the ultrasound image?',
+        options: [
+            { key: 'A', value: '1', text: 'Control panel' },
+            { key: 'B', value: '2', text: 'Monitor' },
+            { key: 'C', value: '3', text: 'Probe holder' },
+            { key: 'D', value: '4', text: 'CPU' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'Monitor',
+            answer: 'B. Monitor',
+        },
+        feedback_correct: 'Correct! The monitor displays the real-time ultrasound image for interpretation.',
+        feedback_wrong: 'Not correct! The monitor is the visual output screen where the ultrasound image appears.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! The monitor displays the real-time ultrasound image for interpretation.',
+                case2: 'Not correct! The monitor is the visual output screen where the ultrasound image appears.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'MCQ',
+        prompt: 'Which component is used to transmit and receive ultrasound waves?',
+        options: [
+            { key: 'A', value: '1', text: 'Keyboard' },
+            { key: 'B', value: '2', text: 'Transducer (Probe)' },
+            { key: 'C', value: '3', text: 'Trackball' },
+            { key: 'D', value: '4', text: 'Printer' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'Transducer (Probe)',
+            answer: 'B. Transducer (Probe)',
+        },
+        feedback_correct: 'Excellent! The transducer (probe) converts electrical energy into sound waves and receives returning echoes.',
+        feedback_wrong: 'Incorrect! Only the probe sends and receives ultrasound waves.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Excellent! The transducer (probe) converts electrical energy into sound waves and receives returning echoes.',
+                case2: 'Incorrect! Only the probe sends and receives ultrasound waves.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'MCQ',
+        prompt: 'Where is the probe connected to the machine?',
+        options: [
+            { key: 'A', value: '1', text: 'Power switch' },
+            { key: 'B', value: '2', text: 'USB port' },
+            { key: 'C', value: '3', text: 'Probe connector port' },
+            { key: 'D', value: '4', text: 'Probe holder' },
+        ],
+        correct_answer: {
+            key: 'C',
+            value: 'Probe connector port',
+            answer: 'C. Probe connector port',
+        },
+        feedback_correct: 'Well done! The probe is connected to the probe connector port located on the console.',
+        feedback_wrong: 'Not correct! The probe must be attached to the designated probe connector port.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Well done! The probe is connected to the probe connector port located on the console.',
+                case2: 'Not correct! The probe must be attached to the designated probe connector port.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 4,
+        question_type: 'MCQ',
+        prompt: 'Which part is used to store the probe safely when not in use?',
+        options: [
+            { key: 'A', value: '1', text: 'Monitor stand' },
+            { key: 'B', value: '2', text: 'Probe holder' },
+            { key: 'C', value: '3', text: 'CPU' },
+            { key: 'D', value: '4', text: 'Probe connector' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'Probe holder',
+            answer: 'B. Probe holder',
+        },
+        feedback_correct: 'Correct! The probe holder keeps the transducer secure and prevents damage.',
+        feedback_wrong: 'Incorrect! The probe holder is specifically designed to hold the transducer safely.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! The probe holder keeps the transducer secure and prevents damage.',
+                case2: 'Incorrect! The probe holder is specifically designed to hold the transducer safely.',
+            },
+        },
+    },
+];
+
+const UFC_KNOBOLOGY_IMAGING_MODES_TRUE_FALSE_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'TRUE_FALSE',
+        prompt: 'B-mode produces a two-dimensional grayscale image of anatomy.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'True',
+            answer: 'True',
+        },
+        feedback_correct: 'Correct! B-mode (Brightness mode) displays a 2D grayscale image representing tissue structures.',
+        feedback_wrong: 'Incorrect! B-mode is the standard 2D imaging mode used to visualize anatomical structures.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! B-mode (Brightness mode) displays a 2D grayscale image representing tissue structures.',
+                case2: 'Incorrect! B-mode is the standard 2D imaging mode used to visualize anatomical structures.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'TRUE_FALSE',
+        prompt: 'Color Doppler is used to measure tissue density.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'False',
+            answer: 'False',
+        },
+        feedback_correct: 'Correct! Color Doppler evaluates blood flow direction and velocity, not tissue density.',
+        feedback_wrong: 'Incorrect! Color Doppler assesses blood flow, not tissue characteristics like density.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! Color Doppler evaluates blood flow direction and velocity, not tissue density.',
+                case2: 'Incorrect! Color Doppler assesses blood flow, not tissue characteristics like density.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'TRUE_FALSE',
+        prompt: 'M-mode is primarily used to assess motion over time, especially in cardiac imaging.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'True',
+            answer: 'True',
+        },
+        feedback_correct: 'Well done! M-mode records motion along a single scan line over time, making it useful in echocardiography.',
+        feedback_wrong: 'Not correct! M-mode is specifically designed to evaluate motion, particularly cardiac structures.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Well done! M-mode records motion along a single scan line over time, making it useful in echocardiography.',
+                case2: 'Not correct! M-mode is specifically designed to evaluate motion, particularly cardiac structures.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 4,
+        question_type: 'TRUE_FALSE',
+        prompt: 'Spectral Doppler displays blood flow velocity as a waveform over time.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'True',
+            answer: 'True',
+        },
+        feedback_correct: 'Excellent! Spectral Doppler shows a graphical waveform representing velocity versus time.',
+        feedback_wrong: 'Not quite! Spectral Doppler provides a velocity-time waveform, not just color information.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Excellent! Spectral Doppler shows a graphical waveform representing velocity versus time.',
+                case2: 'Not quite! Spectral Doppler provides a velocity-time waveform, not just color information.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 5,
+        question_type: 'TRUE_FALSE',
+        prompt: '3D ultrasound imaging does not provide volume data.',
+        options: [
+            { key: 'A', value: 'true', text: 'True' },
+            { key: 'B', value: 'false', text: 'False' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'False',
+            answer: 'False',
+        },
+        feedback_correct: 'Great job! 3D imaging reconstructs volume data to create a three-dimensional representation.',
+        feedback_wrong: 'Not correct! 3D ultrasound generates volumetric images rather than just flat 2D slices.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Great job! 3D imaging reconstructs volume data to create a three-dimensional representation.',
+                case2: 'Not correct! 3D ultrasound generates volumetric images rather than just flat 2D slices.',
+            },
+        },
+    },
+];
+
+const UFC_MORPHOLOGY_SECTOR_ORIENTATION_MINDSPARK_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'type1',
+        prompt: 'How is an image created on the ultrasound monitor?',
+        options: [
+            {
+                key: 'A',
+                value: '1',
+                text: 'Option A',
+                image_url: 'https://drive.google.com/thumbnail?id=1dVuMZHnpWcibBnS8XeqK5-b9cbrL-C5P&sz=w1000',
+                image_alt: 'OptionA.png',
+                drive_url: 'https://drive.google.com/file/d/1dVuMZHnpWcibBnS8XeqK5-b9cbrL-C5P/view?usp=sharing',
+            },
+            {
+                key: 'B',
+                value: '2',
+                text: 'Option B',
+                image_url: 'https://drive.google.com/thumbnail?id=1qKx2JE5fsMCbQAjmZJlREnJ4D5E0tKmG&sz=w1000',
+                image_alt: 'OptionB.png',
+                drive_url: 'https://drive.google.com/file/d/1qKx2JE5fsMCbQAjmZJlREnJ4D5E0tKmG/view?usp=sharing',
+            },
+            {
+                key: 'C',
+                value: '3',
+                text: 'Option C',
+                image_url: 'https://drive.google.com/thumbnail?id=1PmfIWwoJdecM-gntjvGl9WrQ3pJ-x3sL&sz=w1000',
+                image_alt: 'OptionC.png',
+                drive_url: 'https://drive.google.com/file/d/1PmfIWwoJdecM-gntjvGl9WrQ3pJ-x3sL/view?usp=sharing',
+            },
+            {
+                key: 'D',
+                value: '4',
+                text: 'Option D',
+                image_url: 'https://drive.google.com/thumbnail?id=1nz0e9ojIaXpMZR4mpZAQI3Kt35FD4tO0&sz=w1000',
+                image_alt: 'OptionD.png',
+                drive_url: 'https://drive.google.com/file/d/1nz0e9ojIaXpMZR4mpZAQI3Kt35FD4tO0/view?usp=sharing',
+            },
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'Option A',
+            answer: 'option A',
+        },
+        feedback_correct: 'Correct! You found the right sector image.',
+        feedback_wrong: 'Incorrect! The image you have selected is not the appropriate sector orientation image.',
+        assets: [],
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! You found the right sector image.',
+                case2: 'Incorrect! The image you have selected is not the appropriate sector orientation image.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'MCQ',
+        prompt: 'Tap on the sides(A, B, C, D), which indicate the left side of the patient in the given Ultrasound sector image',
+        options: [
+            { key: 'A', value: '1', text: 'A' },
+            { key: 'B', value: '2', text: 'B' },
+            { key: 'C', value: '3', text: 'C' },
+            { key: 'D', value: '4', text: 'D' },
+        ],
+        correct_answer: {
+            answer: '',
+        },
+        feedback_correct: 'Good! You appropriately identified the left side of the patient.',
+        feedback_wrong: 'Incorrect! The selected side is not the appropriate patient’s left side.',
+        assets: [
+            {
+                type: 'image',
+                source: 'question_image',
+                name: 'Qn2.png',
+                alt: 'Qn2.png',
+                url: 'https://drive.google.com/thumbnail?id=1D3JlSmX0h6PSm22gLcropB_JXZaEwOuf&sz=w1000',
+                drive_url: 'https://drive.google.com/file/d/1D3JlSmX0h6PSm22gLcropB_JXZaEwOuf/view?usp=sharing',
+            },
+        ],
+        metadata: {
+            feedback_cases: {
+                case1: 'Good! You appropriately identified the left side of the patient.',
+                case2: 'Incorrect! The selected side is not the appropriate patient’s left side.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'MCQ',
+        prompt: 'If a structure is located close to the transducer, on which side of the ultrasound image will it appear?',
+        options: [
+            { key: 'A', value: '1', text: 'Bottom of the screen' },
+            { key: 'B', value: '2', text: 'Right side of the screen' },
+            { key: 'C', value: '3', text: 'Top of the screen' },
+            { key: 'D', value: '4', text: 'Left side of the screen' },
+        ],
+        correct_answer: {
+            key: 'C',
+            value: 'Top of the screen',
+            answer: 'C Top of the screen',
+        },
+        feedback_correct: 'Correct! You have selected the right answer.',
+        feedback_wrong: 'Incorrect! The answer is Top of the screen.',
+        assets: [],
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! You have selected the right answer.',
+                case2: 'Incorrect! The answer is Top of the screen.',
+            },
+        },
+    },
+];
+
+const UFC_MORPHOLOGY_3D_TO_2D_SCANNING_MINDSPARK_QUESTIONS = [1, 2, 3].map((questionNo) => ({
+    mindspark_no: 1,
+    question_no: questionNo,
+    question_type: 'type1',
+    prompt: 'Identify and obtain the short-axis 2D cross-sectional view of the structures that matches the reference image.',
+    options: [],
+    correct_answer: {
+        answer: 'Short-axis 2D cross-sectional view',
+    },
+    feedback_correct: 'Good job! You have accurately obtained the appropriate 2D image.',
+    feedback_wrong: 'Oops! You were unable to position the probe accurately and identify the corresponding 2D image.',
+    assets: [],
+    metadata: {
+        feedback_cases: {
+            case1: 'Good job! You have accurately obtained the appropriate 2D image.',
+            case2: 'Oops! You were unable to position the probe accurately and identify the corresponding 2D image.',
+        },
+    },
+}));
+
+const buildDriveImageOption = (key, value, imageAlt, driveId) => ({
+    key,
+    value,
+    text: `Option ${key}`,
+    image_url: `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`,
+    image_alt: imageAlt,
+    drive_url: `https://drive.google.com/file/d/${driveId}/view?usp=sharing`,
+});
+
+const UFC_MORPHOLOGY_2D_TO_3D_PICTURE_PICK_MINDSPARK_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'type1',
+        prompt: 'Predict the 2D image obtained when the given 3D object is scanned in the transverse orientation.',
+        options: [
+            buildDriveImageOption('A', '1', 'ProbeOption1.png', '1wCEIsotw6Q3x5QPqDr1GjvG0lhmCfELB'),
+            buildDriveImageOption('B', '2', 'ProbeOption2.png', '18vwajHVVTsoCp-gWUK-SROOfJFz_kWnY'),
+            buildDriveImageOption('C', '3', 'ProbeOption3.png', '10R_-S1DNfdnOzAXIqdyL-Xddtez5jXJl'),
+            buildDriveImageOption('D', '4', 'ProbeOption4.png', '18ILvc9Kz-l7E_dgVikdqf4vT2Dz5w3Mr'),
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'Option A',
+            answer: 'A',
+        },
+        feedback_correct: 'Good! You have correctly identified the correct image.',
+        feedback_wrong: 'Not quite! You have selected the wrong image.',
+        assets: [],
+        metadata: {
+            feedback_cases: {
+                case1: 'Good! You have correctly identified the correct image.',
+                case2: 'Not quite! You have selected the wrong image.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'type1',
+        prompt: 'What 2D image is obtained when the given 3D object is scanned in the sagittal orientation?',
+        options: [
+            buildDriveImageOption('A', '1', 'ProbeOption1.png', '1M2VIwtwlrGGKgbQcXqbZlC4AV852ZPwD'),
+            buildDriveImageOption('B', '2', 'ProbeOption2.png', '1zriXB6M0jgYLlTHeNBJ2fm58ibCsMPdV'),
+            buildDriveImageOption('C', '3', 'ProbeOption5.png', '1hH2ZI5MGwpZ5txJOZS2AM9FvnJ52h5MY'),
+            buildDriveImageOption('D', '4', 'ProbeOption4.png', '1Yj-3M856Cr8HQYeGIuQWk67_bfKkNVNd'),
+        ],
+        correct_answer: {
+            key: 'C',
+            value: 'Option C',
+            answer: 'C',
+        },
+        feedback_correct: 'Excellent! You selected the right option.',
+        feedback_wrong: 'Not correct! The image you have selected is wrong.',
+        assets: [],
+        metadata: {
+            feedback_cases: {
+                case1: 'Excellent! You selected the right option.',
+                case2: 'Not correct! The image you have selected is wrong.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'type1',
+        prompt: 'Identify the 2D image produced when the given 3D object is scanned in the coronal orientation.',
+        options: [
+            buildDriveImageOption('A', '1', 'ProbeOption6.png', '17IocrINu6glTjnXshUyStwn3SCvXmu6W'),
+            buildDriveImageOption('B', '2', 'ProbeOption7.png', '1FYKj59Py05f79B2bt_BV9YK6474v3ROX'),
+            buildDriveImageOption('C', '3', 'ProbeOption8.png', '1vFn7anx1Te0dJZH1TSp1Hc__uqiRcBs8'),
+            buildDriveImageOption('D', '4', 'ProbeOption2.png', '1juilJWUwtSpD0Mqd3UWrZh_NEyf41QIH'),
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'Option A',
+            answer: 'A',
+        },
+        feedback_correct: 'Good job! The selection image is correct.',
+        feedback_wrong: 'Not correct! The option you have selected is incorrect.',
+        assets: [],
+        metadata: {
+            feedback_cases: {
+                case1: 'Good job! The selection image is correct.',
+                case2: 'Not correct! The option you have selected is incorrect.',
+            },
+        },
+    },
+];
+
+const isInUfcModuleScope = (rRow, targetModule) => {
+    if (!rRow) return false;
+    const moduleText = [rRow.module_name, rRow.unit_name, rRow.course_name]
+        .map((v) => String(v || '').trim().toLowerCase());
+    return moduleText.includes(targetModule) && (
+        rRow.certificate_id === UFC_CERTIFICATE_ID || moduleText.includes(targetModule)
+    );
+};
+
 const isInUfcProbeMovementsScope = (rRow) => {
     if (!rRow) return false;
     const moduleText = [rRow.module_name, rRow.unit_name, rRow.course_name]
@@ -356,19 +907,115 @@ const isUfcProbeOrientationMindSparkResource = (rRow) => {
     );
 };
 
+const isUfcEchoDoseTrueFalseResource = (rRow) => {
+    if (!isInUfcProbeMovementsScope(rRow)) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return topic === 'echo dose' && (
+        [
+            'true or false - probe orientation',
+            'true / false',
+            'true/false',
+        ].includes(name) || (name.includes('true') && name.includes('false'))
+    );
+};
+
+const isUfcKnobologyFunctionOfKnobsMindSparkResource = (rRow) => {
+    if (!isInUfcModuleScope(rRow, 'knobology')) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return topic === 'function of the knobs' && (
+        [
+            'mind sparks - quiz',
+            'mindsparks - quiz',
+            'mind sparks - us machine - quiz',
+        ].includes(name) || ((name.includes('mind spark') || name.includes('mindspark')) && name.includes('quiz'))
+    );
+};
+
+const isUfcKnobologyImagingModesTrueFalseResource = (rRow) => {
+    if (!isInUfcModuleScope(rRow, 'knobology')) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return topic === 'imaging modes' && (
+        [
+            'mindsparks - true / false',
+            'mind sparks - true / false',
+            'mindsparks - true/false',
+            'mindsparks - imaging modes - true / false',
+        ].includes(name) || (
+            (name.includes('mind spark') || name.includes('mindspark'))
+            && name.includes('true')
+            && name.includes('false')
+        )
+    );
+};
+
+const isUfcMorphologySectorOrientationMindSparkResource = (rRow) => {
+    if (!isInUfcModuleScope(rRow, 'morphology')) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    const isSectorTopic = topic.includes('image formation') && topic.includes('sector orientation');
+    return isSectorTopic && (
+        [
+            'mind sparks - mcqs',
+            'mind sparks - mcq',
+            'mindsparks - mcqs',
+            'mindsparks - mcq',
+            'mind sparks - quiz',
+            'mindsparks - quiz',
+        ].includes(name) || (
+            (name.includes('mind spark') || name.includes('mindspark'))
+            && (name.includes('mcq') || name.includes('quiz'))
+        )
+    );
+};
+
+const isUfcMorphology3dTo2dScanningMindSparkResource = (rRow) => {
+    if (!isInUfcModuleScope(rRow, 'morphology')) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return topic === '3d to 2d imaging' && (
+        ['mind sparks - scanning', 'mindsparks - scanning'].includes(name)
+        || ((name.includes('mind spark') || name.includes('mindspark')) && name.includes('scanning'))
+    );
+};
+
+const isUfcMorphology2dTo3dPicturePickMindSparkResource = (rRow) => {
+    if (!isInUfcModuleScope(rRow, 'morphology')) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return topic === '2d to 3d imaging' && (
+        ['mind sparks - picture pick', 'mindsparks - picture pick'].includes(name)
+        || ((name.includes('mind spark') || name.includes('mindspark')) && name.includes('picture pick'))
+    );
+};
+
 const getUfcProbeMovementsFallbackQuestions = (rRow) => {
     if (isUfcAnatomicalPlanesMindSparkResource(rRow)) return UFC_ANATOMICAL_PLANES_MINDSPARK_QUESTIONS;
     if (isUfcTypesOfProbeMindSparkResource(rRow)) return UFC_TYPES_OF_PROBE_MINDSPARK_QUESTIONS;
     if (isUfcProbeOrientationMindSparkResource(rRow)) return UFC_PROBE_ORIENTATION_MINDSPARK_QUESTIONS;
+    if (isUfcEchoDoseTrueFalseResource(rRow)) return UFC_ECHO_DOSE_TRUE_FALSE_QUESTIONS;
+    if (isUfcKnobologyFunctionOfKnobsMindSparkResource(rRow)) return UFC_KNOBOLOGY_FUNCTION_OF_KNOBS_MINDSPARK_QUESTIONS;
+    if (isUfcKnobologyImagingModesTrueFalseResource(rRow)) return UFC_KNOBOLOGY_IMAGING_MODES_TRUE_FALSE_QUESTIONS;
+    if (isUfcMorphologySectorOrientationMindSparkResource(rRow)) return UFC_MORPHOLOGY_SECTOR_ORIENTATION_MINDSPARK_QUESTIONS;
+    if (isUfcMorphology3dTo2dScanningMindSparkResource(rRow)) return UFC_MORPHOLOGY_3D_TO_2D_SCANNING_MINDSPARK_QUESTIONS;
+    if (isUfcMorphology2dTo3dPicturePickMindSparkResource(rRow)) return UFC_MORPHOLOGY_2D_TO_3D_PICTURE_PICK_MINDSPARK_QUESTIONS;
     return null;
 };
 
-const upsertUfcMindSparkQuestions = async (questions, resourceFilterSql) => {
+const upsertUfcMindSparkQuestions = async (questions, resourceFilterSql, moduleName = 'probe movements') => {
     for (const q of questions) {
         await client.query(
             `INSERT INTO public.mind_spark_questions
                 (resource_id, mindspark_no, question_no, question_type, prompt, options,
-                 correct_answer, feedback_correct, feedback_wrong, metadata, is_active, updated_at)
+                 correct_answer, feedback_correct, feedback_wrong, metadata, assets, is_active, updated_at)
              SELECT DISTINCT
                 rd.resource_id,
                 $2::integer,
@@ -380,16 +1027,22 @@ const upsertUfcMindSparkQuestions = async (questions, resourceFilterSql) => {
                 $8::text,
                 $9::text,
                 $10::jsonb,
+                $12::jsonb,
                 true,
                 now()
              FROM public.resource_data rd
              LEFT JOIN public.learning_module lm ON rd.learning_module_id = lm.learning_module_id
              WHERE (
                 lm.certificate_id = $1::uuid
-                OR lower(trim(coalesce(lm.unit_name, ''))) = 'probe movements'
-                OR lower(trim(coalesce(lm.module_name, ''))) = 'probe movements'
-                OR lower(trim(coalesce(lm.course_name, ''))) = 'probe movements'
+                OR lower(trim(coalesce(lm.unit_name, ''))) = $11
+                OR lower(trim(coalesce(lm.module_name, ''))) = $11
+                OR lower(trim(coalesce(lm.course_name, ''))) = $11
              )
+               AND (
+                lower(trim(coalesce(lm.unit_name, ''))) = $11
+                OR lower(trim(coalesce(lm.module_name, ''))) = $11
+                OR lower(trim(coalesce(lm.course_name, ''))) = $11
+               )
                AND (${resourceFilterSql})
              ON CONFLICT (resource_id, mindspark_no, question_no)
              DO UPDATE SET
@@ -400,6 +1053,7 @@ const upsertUfcMindSparkQuestions = async (questions, resourceFilterSql) => {
                 feedback_correct = EXCLUDED.feedback_correct,
                 feedback_wrong = EXCLUDED.feedback_wrong,
                 metadata = EXCLUDED.metadata,
+                assets = EXCLUDED.assets,
                 is_active = true,
                 updated_at = now()`,
             [
@@ -413,6 +1067,8 @@ const upsertUfcMindSparkQuestions = async (questions, resourceFilterSql) => {
                 q.feedback_correct,
                 q.feedback_wrong,
                 JSON.stringify(q.metadata),
+                moduleName,
+                JSON.stringify(q.assets || []),
             ]
         );
     }
@@ -1828,6 +2484,118 @@ const ensureMindSparkQuestionsTable = async () => {
                 AND lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%picture pick%'
             )
         )`
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_ECHO_DOSE_TRUE_FALSE_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) = 'echo dose'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN (
+                'true or false - probe orientation',
+                'true / false',
+                'true/false'
+            )
+            OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%true%false%'
+        )`
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_KNOBOLOGY_FUNCTION_OF_KNOBS_MINDSPARK_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) = 'function of the knobs'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN (
+                'mind sparks - quiz',
+                'mindsparks - quiz',
+                'mind sparks - us machine - quiz'
+            )
+            OR (
+                (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+                )
+                AND lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%quiz%'
+            )
+        )`,
+        'knobology'
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_KNOBOLOGY_IMAGING_MODES_TRUE_FALSE_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) = 'imaging modes'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN (
+                'mindsparks - true / false',
+                'mind sparks - true / false',
+                'mindsparks - true/false',
+                'mindsparks - imaging modes - true / false'
+            )
+            OR (
+                (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+                )
+                AND lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%true%false%'
+            )
+        )`,
+        'knobology'
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_MORPHOLOGY_SECTOR_ORIENTATION_MINDSPARK_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) ILIKE '%image formation%sector orientation%'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN (
+                'mind sparks - mcqs',
+                'mind sparks - mcq',
+                'mindsparks - mcqs',
+                'mindsparks - mcq',
+                'mind sparks - quiz',
+                'mindsparks - quiz'
+            )
+            OR (
+                (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+                )
+                AND (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mcq%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%quiz%'
+                )
+            )
+        )`,
+        'morphology'
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_MORPHOLOGY_3D_TO_2D_SCANNING_MINDSPARK_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) = '3d to 2d imaging'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN ('mind sparks - scanning', 'mindsparks - scanning')
+            OR (
+                (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+                )
+                AND lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%scanning%'
+            )
+        )`,
+        'morphology'
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_MORPHOLOGY_2D_TO_3D_PICTURE_PICK_MINDSPARK_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) = '2d to 3d imaging'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN ('mind sparks - picture pick', 'mindsparks - picture pick')
+            OR (
+                (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+                )
+                AND lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%picture pick%'
+            )
+        )`,
+        'morphology'
     );
 };
 
