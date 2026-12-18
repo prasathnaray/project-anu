@@ -38,6 +38,386 @@ const hydrateQuestion = async (row) => ({
     metadata: await hydrateAssetValue(row.metadata)
 });
 
+const UFC_CERTIFICATE_ID = '24d9e2c4-42b0-4133-b801-d8cace4600f5';
+
+const UFC_ANATOMICAL_PLANES_MINDSPARK_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'MATCHING',
+        prompt: 'Drag and drop the correct anatomical planes',
+        options: [
+            { key: '1', value: '1', text: 'Transverse Plane' },
+            { key: '2', value: '2', text: 'Coronal Plane' },
+            { key: '3', value: '3', text: 'Sagittal Plane' },
+        ],
+        correct_answer: {
+            answer: 'Transverse Plane, Coronal Plane, Sagittal Plane',
+            matches: ['Transverse Plane', 'Coronal Plane', 'Sagittal Plane'],
+        },
+        feedback_correct: 'All three anatomical planes have been placed accurately.\nYour selections correctly correspond to the transverse, coronal, and sagittal planes shown in the image.',
+        feedback_wrong: 'None of the planes are matched correctly.\nYour selections did not match the transverse, coronal, and sagittal planes shown in the image.',
+        metadata: {
+            feedback_cases: {
+                case1: 'All three anatomical planes have been placed accurately.\nYour selections correctly correspond to the transverse, coronal, and sagittal planes shown in the image.',
+                case2: 'You’ve placed one plane correctly, but two labels are incorrect. Review the annotated reference to identify the mismatched planes and clearly understand the anatomical planes.',
+                case3: 'Some of the planes are matched correctly, Review the annotated reference to identify the mismatched planes and clearly understand the anatomical planes',
+                case4: 'None of the planes are matched correctly.\nYour selections did not match the transverse, coronal, and sagittal planes shown in the image.',
+            },
+            feedback_wrong_cases: {
+                case2: 'You’ve placed one plane correctly, but two labels are incorrect. Review the annotated reference to identify the mismatched planes and clearly understand the anatomical planes.',
+                case3: 'Some of the planes are matched correctly, Review the annotated reference to identify the mismatched planes and clearly understand the anatomical planes',
+                case4: 'None of the planes are matched correctly.\nYour selections did not match the transverse, coronal, and sagittal planes shown in the image.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'MATCHING',
+        prompt: 'Match the given anatomical planes of the spine using a drag-and-drop activity.',
+        options: [
+            { key: '1', value: '1', text: 'Transverse plane' },
+            { key: '2', value: '2', text: 'Coronal plane' },
+            { key: '3', value: '3', text: 'Sagittal plane' },
+        ],
+        correct_answer: {
+            answer: 'Transverse plane, Coronal plane, Sagittal plane',
+            matches: ['Transverse plane', 'Coronal plane', 'Sagittal plane'],
+        },
+        feedback_correct: 'Excellent! You have correctly matched all the planes.',
+        feedback_wrong: 'Oops! None of the planes matched correctly. Your selections are inaccurate, and you need to strengthen your understanding of the anatomical planes.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Excellent! You have correctly matched all the planes.',
+                case2: 'Oops! Some of the planes matched correctly. Your selections are inaccurate, and you need to strengthen your understanding of the anatomical planes',
+                case3: 'Some of the planes are matched correctly. Review the annotated reference to identify the mismatched planes and clearly understand anatomical planes.',
+                case4: 'Oops! None of the planes matched correctly. Your selections are inaccurate, and you need to strengthen your understanding of the anatomical planes.',
+            },
+            feedback_wrong_cases: {
+                case2: 'Oops! Some of the planes matched correctly. Your selections are inaccurate, and you need to strengthen your understanding of the anatomical planes',
+                case3: 'Some of the planes are matched correctly. Review the annotated reference to identify the mismatched planes and clearly understand anatomical planes.',
+                case4: 'Oops! None of the planes matched correctly. Your selections are inaccurate, and you need to strengthen your understanding of the anatomical planes.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'MCQ',
+        prompt: 'Identify the view represented by this probe placement.',
+        options: [
+            { key: 'A', value: '1', text: 'Coronal' },
+            { key: 'B', value: '2', text: 'Sagittal' },
+            { key: 'C', value: '3', text: 'Transverse' },
+        ],
+        correct_answer: {
+            key: 'A',
+            value: 'Coronal',
+            answer: 'A. Coronal',
+        },
+        feedback_correct: 'The selected anatomical plane correctly corresponds to the transducer placement and represents the coronal plane.',
+        feedback_wrong: 'The selected anatomical plane does not correspond to this transducer placement.',
+        metadata: {
+            feedback_cases: {
+                case1: 'The selected anatomical plane correctly corresponds to the transducer placement and represents the coronal plane.',
+                case2: 'The selected anatomical plane does not correspond to this transducer placement.',
+            },
+            feedback_wrong_cases: {
+                case2: 'The selected anatomical plane does not correspond to this transducer placement.',
+            },
+        },
+    },
+];
+
+const UFC_TYPES_OF_PROBE_MINDSPARK_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'MCQ',
+        prompt: 'Which probe is most commonly used for routine obstetric scanning?',
+        options: [
+            { key: 'A', value: '1', text: 'Linear probe' },
+            { key: 'B', value: '2', text: 'Curvilinear probe' },
+            { key: 'C', value: '3', text: 'Phased array probe' },
+            { key: 'D', value: '4', text: 'Endocavitary probe' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'Curvilinear probe',
+            answer: 'B. Curvilinear probe',
+        },
+        feedback_correct: 'Correct! The curvilinear probe provides a wider field of view with good penetration, making it ideal for obstetric imaging.',
+        feedback_wrong: 'Not quite. Routine obstetric scans require deeper penetration and a wide field of view, which is best provided by a curvilinear probe.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! The curvilinear probe provides a wider field of view with good penetration, making it ideal for obstetric imaging.',
+                case2: 'Not quite. Routine obstetric scans require deeper penetration and a wide field of view, which is best provided by a curvilinear probe.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'MCQ',
+        prompt: 'Which probe is most appropriate for vascular imaging and the evaluation of superficial structures?',
+        options: [
+            { key: 'A', value: '1', text: 'Curvilinear probe' },
+            { key: 'B', value: '2', text: 'Phased array probe' },
+            { key: 'C', value: '3', text: 'Linear probe' },
+            { key: 'D', value: '4', text: 'Transesophageal probe' },
+        ],
+        correct_answer: {
+            key: 'C',
+            value: 'Linear probe',
+            answer: 'C. Linear probe',
+        },
+        feedback_correct: 'Correct! Linear probes are suitable for vascular imaging and operate at higher frequencies, providing better imaging of superficial structures.',
+        feedback_wrong: 'Incorrect! Superficial structures require high-frequency imaging with better resolution, which is provided by a linear probe.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! Linear probes are suitable for vascular imaging and operate at higher frequencies, providing better imaging of superficial structures.',
+                case2: 'Incorrect! Superficial structures require high-frequency imaging with better resolution, which is provided by a linear probe.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'MCQ',
+        prompt: 'Which probe is commonly used for early pregnancy imaging?',
+        options: [
+            { key: 'A', value: '1', text: 'Linear probe' },
+            { key: 'B', value: '2', text: 'Endocavitary probe' },
+            { key: 'C', value: '3', text: 'Phased array probe' },
+            { key: 'D', value: '4', text: 'Curvilinear probe' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'Endocavitary probe',
+            answer: 'B. Endocavitary probe',
+        },
+        feedback_correct: 'Correct! Endocavitary probes are specially designed for early pregnancy examination',
+        feedback_wrong: 'Incorrect! Early pregnancy imaging requires an endocavitary probe',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct! Endocavitary probes are specially designed for early pregnancy examination',
+                case2: 'Incorrect! Early pregnancy imaging requires an endocavitary probe',
+            },
+        },
+    },
+];
+
+const UFC_PROBE_ORIENTATION_MINDSPARK_QUESTIONS = [
+    {
+        mindspark_no: 1,
+        question_no: 1,
+        question_type: 'type1',
+        prompt: 'Identify the correct notch marker in the ultrasound image.',
+        options: [
+            {
+                key: 'A',
+                value: '1',
+                text: 'Image A',
+                image_url: 'https://drive.google.com/thumbnail?id=1Tb7u_aRbb7iaJ97vU93oJmufOGiJLUU3&sz=w1000',
+                image_alt: 'PO 1.JPG',
+                drive_url: 'https://drive.google.com/file/d/1Tb7u_aRbb7iaJ97vU93oJmufOGiJLUU3/view?usp=drive_link',
+            },
+            {
+                key: 'B',
+                value: '2',
+                text: 'Image B',
+                image_url: 'https://drive.google.com/thumbnail?id=1faNTyJWGGIb6mp5O8C8JOiAucHE6xl25&sz=w1000',
+                image_alt: 'PO 2.jpg',
+                drive_url: 'https://drive.google.com/file/d/1faNTyJWGGIb6mp5O8C8JOiAucHE6xl25/view?usp=drive_link',
+            },
+            {
+                key: 'C',
+                value: '3',
+                text: 'Image C',
+                image_url: 'https://drive.google.com/thumbnail?id=14jO-NOjiK3v8m_c1NP8xU1r-p7j5RjfT&sz=w1000',
+                image_alt: 'PO 3.jpg',
+                drive_url: 'https://drive.google.com/file/d/14jO-NOjiK3v8m_c1NP8xU1r-p7j5RjfT/view?usp=drive_link',
+            },
+            {
+                key: 'D',
+                value: '4',
+                text: 'Image D',
+                image_url: 'https://drive.google.com/thumbnail?id=19OsCJ8AdfNUvxxUdqtmdz-9r7tfvMRlE&sz=w1000',
+                image_alt: 'PO 4.jpg',
+                drive_url: 'https://drive.google.com/file/d/19OsCJ8AdfNUvxxUdqtmdz-9r7tfvMRlE/view?usp=drive_link',
+            },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'Image B',
+            answer: 'Image B',
+        },
+        feedback_correct: 'Good! You have identified the image with the correct notch marker',
+        feedback_wrong: 'Incorrect! You have selected the image with an incorrect notch marker.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Good! You have identified the image with the correct notch marker',
+                case2: 'Incorrect! You have selected the image with an incorrect notch marker.',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 2,
+        question_type: 'MATCHING',
+        prompt: 'Identify the given probe orientation and drop the correct option',
+        options: [
+            { key: 'A', value: '1', text: 'Coronal' },
+            { key: 'B', value: '2', text: 'Sagittal' },
+            { key: 'C', value: '3', text: 'Transverse' },
+        ],
+        correct_answer: {
+            answer: '',
+        },
+        feedback_correct: 'Good job! You correctly identified the plane.',
+        feedback_wrong: 'That’s not correct!',
+        metadata: {
+            feedback_cases: {
+                case1: 'Good job! You correctly identified the plane.',
+                case2: 'That’s not correct!',
+            },
+        },
+    },
+    {
+        mindspark_no: 1,
+        question_no: 3,
+        question_type: 'MCQ',
+        prompt: 'Identify the direction the notch is pointing when the probe is in the transverse orientation, as shown.',
+        options: [
+            { key: 'A', value: '1', text: 'Maternal head' },
+            { key: 'B', value: '2', text: 'Maternal right' },
+            { key: 'C', value: '3', text: 'Maternal Left' },
+        ],
+        correct_answer: {
+            key: 'B',
+            value: 'Maternal Right',
+            answer: 'b. Maternal Right',
+        },
+        feedback_correct: 'Correct!\nThe notch is oriented toward the maternal right in the transverse plane',
+        feedback_wrong: 'Incorrect!\nThe notch is actually pointing toward the maternal right in this transverse view.',
+        metadata: {
+            feedback_cases: {
+                case1: 'Correct!\nThe notch is oriented toward the maternal right in the transverse plane',
+                case2: 'Incorrect!\nThe notch is actually pointing toward the maternal right in this transverse view.',
+            },
+        },
+    },
+];
+
+const isInUfcProbeMovementsScope = (rRow) => {
+    if (!rRow) return false;
+    const moduleText = [rRow.module_name, rRow.unit_name, rRow.course_name]
+        .map((v) => String(v || '').trim().toLowerCase());
+    return rRow.certificate_id === UFC_CERTIFICATE_ID || moduleText.includes('probe movements');
+};
+
+const isUfcAnatomicalPlanesMindSparkResource = (rRow) => {
+    if (!isInUfcProbeMovementsScope(rRow)) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return [
+        'mind sparks - anatomical plane - quiz',
+        'mindsparks - anatomical plane - quiz',
+        'mindsparks - drag & drop',
+    ].includes(name) || (
+        (topic.includes('anatom') || name.includes('anatomical plane'))
+        && (name.includes('mind spark') || name.includes('mindspark'))
+    );
+};
+
+const isUfcTypesOfProbeMindSparkResource = (rRow) => {
+    if (!isInUfcProbeMovementsScope(rRow)) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return topic === 'types of probe' && (
+        name === 'mind sparks - quiz'
+        || name === 'mindsparks - quiz'
+        || ((name.includes('mind spark') || name.includes('mindspark')) && name.includes('quiz'))
+    );
+};
+
+const isUfcProbeOrientationMindSparkResource = (rRow) => {
+    if (!isInUfcProbeMovementsScope(rRow)) return false;
+
+    const name = String(rRow.resource_name || '').trim().toLowerCase();
+    const topic = String(rRow.resource_topic || '').trim().toLowerCase();
+    return topic === 'probe orientation' && (
+        name === 'mind sparks - picture pick'
+        || name === 'mindsparks - picture pick'
+        || ((name.includes('mind spark') || name.includes('mindspark')) && name.includes('picture pick'))
+    );
+};
+
+const getUfcProbeMovementsFallbackQuestions = (rRow) => {
+    if (isUfcAnatomicalPlanesMindSparkResource(rRow)) return UFC_ANATOMICAL_PLANES_MINDSPARK_QUESTIONS;
+    if (isUfcTypesOfProbeMindSparkResource(rRow)) return UFC_TYPES_OF_PROBE_MINDSPARK_QUESTIONS;
+    if (isUfcProbeOrientationMindSparkResource(rRow)) return UFC_PROBE_ORIENTATION_MINDSPARK_QUESTIONS;
+    return null;
+};
+
+const upsertUfcMindSparkQuestions = async (questions, resourceFilterSql) => {
+    for (const q of questions) {
+        await client.query(
+            `INSERT INTO public.mind_spark_questions
+                (resource_id, mindspark_no, question_no, question_type, prompt, options,
+                 correct_answer, feedback_correct, feedback_wrong, metadata, is_active, updated_at)
+             SELECT DISTINCT
+                rd.resource_id,
+                $2::integer,
+                $3::integer,
+                $4::varchar(50),
+                $5::text,
+                $6::jsonb,
+                $7::jsonb,
+                $8::text,
+                $9::text,
+                $10::jsonb,
+                true,
+                now()
+             FROM public.resource_data rd
+             LEFT JOIN public.learning_module lm ON rd.learning_module_id = lm.learning_module_id
+             WHERE (
+                lm.certificate_id = $1::uuid
+                OR lower(trim(coalesce(lm.unit_name, ''))) = 'probe movements'
+                OR lower(trim(coalesce(lm.module_name, ''))) = 'probe movements'
+                OR lower(trim(coalesce(lm.course_name, ''))) = 'probe movements'
+             )
+               AND (${resourceFilterSql})
+             ON CONFLICT (resource_id, mindspark_no, question_no)
+             DO UPDATE SET
+                question_type = EXCLUDED.question_type,
+                prompt = EXCLUDED.prompt,
+                options = EXCLUDED.options,
+                correct_answer = EXCLUDED.correct_answer,
+                feedback_correct = EXCLUDED.feedback_correct,
+                feedback_wrong = EXCLUDED.feedback_wrong,
+                metadata = EXCLUDED.metadata,
+                is_active = true,
+                updated_at = now()`,
+            [
+                UFC_CERTIFICATE_ID,
+                q.mindspark_no,
+                q.question_no,
+                q.question_type,
+                q.prompt,
+                JSON.stringify(q.options),
+                JSON.stringify(q.correct_answer),
+                q.feedback_correct,
+                q.feedback_wrong,
+                JSON.stringify(q.metadata),
+            ]
+        );
+    }
+};
+
 const ensureMindSparkQuestionsTable = async () => {
     await client.query(`
         CREATE TABLE IF NOT EXISTS public.mind_spark_questions (
@@ -1400,6 +1780,55 @@ const ensureMindSparkQuestionsTable = async () => {
             END LOOP;
         END $$;
     `);
+
+    await upsertUfcMindSparkQuestions(
+        UFC_ANATOMICAL_PLANES_MINDSPARK_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_name, ''))) IN (
+            'mind sparks - anatomical plane - quiz',
+            'mindsparks - anatomical plane - quiz',
+            'mindsparks - drag & drop'
+        )
+        OR (
+            (
+                lower(trim(coalesce(rd.resource_topic, ''))) ILIKE '%anatom%'
+                OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%anatomical plane%'
+            )
+            AND (
+                lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+            )
+        )`
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_TYPES_OF_PROBE_MINDSPARK_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) = 'types of probe'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN ('mind sparks - quiz', 'mindsparks - quiz')
+            OR (
+                (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+                )
+                AND lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%quiz%'
+            )
+        )`
+    );
+
+    await upsertUfcMindSparkQuestions(
+        UFC_PROBE_ORIENTATION_MINDSPARK_QUESTIONS,
+        `lower(trim(coalesce(rd.resource_topic, ''))) = 'probe orientation'
+        AND (
+            lower(trim(coalesce(rd.resource_name, ''))) IN ('mind sparks - picture pick', 'mindsparks - picture pick')
+            OR (
+                (
+                    lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mind spark%'
+                    OR lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%mindspark%'
+                )
+                AND lower(trim(coalesce(rd.resource_name, ''))) ILIKE '%picture pick%'
+            )
+        )`
+    );
 };
 
 const normalizeQuestion = (question) => ({
@@ -2154,7 +2583,7 @@ const getMindSparkQuestions = async (requester, { resource_id, mindspark_no, inc
     if (normalizedRows.length === 0 && resource_id) {
         try {
             const resCheck = await client.query(
-                `SELECT rd.resource_id, rd.resource_name, rd.resource_topic, lm.module_name, lm.unit_name, lm.course_name
+                `SELECT rd.resource_id, rd.resource_name, rd.resource_topic, lm.certificate_id, lm.module_name, lm.unit_name, lm.course_name
                  FROM public.resource_data rd
                  LEFT JOIN public.learning_module lm ON rd.learning_module_id = lm.learning_module_id
                  WHERE rd.resource_id = $1
@@ -2162,6 +2591,16 @@ const getMindSparkQuestions = async (requester, { resource_id, mindspark_no, inc
                 [resource_id]
             );
             const rRow = resCheck.rows[0];
+            const ufcFallback = getUfcProbeMovementsFallbackQuestions(rRow);
+            if (ufcFallback) {
+                const syntheticQuestions = ufcFallback.map((q) => ({
+                    resource_id,
+                    ...q,
+                    assets: [],
+                    is_active: true,
+                }));
+                return { status: 'Success', code: 200, data: syntheticQuestions };
+            }
             const isBpdAnnotRes = rRow && (
                 String(rRow.resource_name || '').toLowerCase().includes('drag')
                 || String(rRow.resource_name || '').toLowerCase().includes('annotation 1')
