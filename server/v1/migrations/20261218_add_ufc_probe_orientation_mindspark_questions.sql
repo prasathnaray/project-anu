@@ -35,7 +35,7 @@ BEGIN
                 1,
                 'type1',
                 'Identify the correct notch marker in the ultrasound image.',
-                '[{"key":"A","value":"1","text":"Image A","image_url":"https://drive.google.com/thumbnail?id=1Tb7u_aRbb7iaJ97vU93oJmufOGiJLUU3&sz=w1000","image_alt":"PO 1.JPG","drive_url":"https://drive.google.com/file/d/1Tb7u_aRbb7iaJ97vU93oJmufOGiJLUU3/view?usp=drive_link"},{"key":"B","value":"2","text":"Image B","image_url":"https://drive.google.com/thumbnail?id=1faNTyJWGGIb6mp5O8C8JOiAucHE6xl25&sz=w1000","image_alt":"PO 2.jpg","drive_url":"https://drive.google.com/file/d/1faNTyJWGGIb6mp5O8C8JOiAucHE6xl25/view?usp=drive_link"},{"key":"C","value":"3","text":"Image C","image_url":"https://drive.google.com/thumbnail?id=14jO-NOjiK3v8m_c1NP8xU1r-p7j5RjfT&sz=w1000","image_alt":"PO 3.jpg","drive_url":"https://drive.google.com/file/d/14jO-NOjiK3v8m_c1NP8xU1r-p7j5RjfT/view?usp=drive_link"},{"key":"D","value":"4","text":"Image D","image_url":"https://drive.google.com/thumbnail?id=19OsCJ8AdfNUvxxUdqtmdz-9r7tfvMRlE&sz=w1000","image_alt":"PO 4.jpg","drive_url":"https://drive.google.com/file/d/19OsCJ8AdfNUvxxUdqtmdz-9r7tfvMRlE/view?usp=drive_link"}]'::jsonb,
+                '[{"key":"A","value":"1","text":"PO 1.jpg"},{"key":"B","value":"2","text":"PO 2.jpg"},{"key":"C","value":"3","text":"PO 3.jpg"},{"key":"D","value":"4","text":"PO 4.jpg"}]'::jsonb,
                 '{"key":"B","value":"Image B","answer":"Image B"}'::jsonb,
                 'Good! You have identified the image with the correct notch marker',
                 'Incorrect! You have selected the image with an incorrect notch marker.',

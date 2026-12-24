@@ -22,7 +22,7 @@ const fail = (status, message) => { throw Object.assign(new Error(message), { st
 const owner = (user) => JSON.stringify([user.user_mail, Number(user.role), user.centre_id || null]);
 
 function validateFiles(files) {
-    if (!Array.isArray(files) || !files.length || files.length > 91) fail(400, 'Supply 1-30 recording, audio and image files and exactly one manifest.');
+    if (!Array.isArray(files) || !files.length || files.length > 151) fail(400, 'Supply 1-50 recording, audio and image files and exactly one manifest.');
     const counts = {};
     let total = 0;
     const validated = files.map((file) => {
@@ -35,7 +35,7 @@ function validateFiles(files) {
     });
     if (total > MAX_PACKAGE_SIZE) fail(400, 'Recording package exceeds 2 GiB.');
     for (const field of Object.keys(types)) {
-        if (!counts[field] || counts[field] > (field === 'manifest_file' ? 1 : 30)) fail(400, `Invalid file count for ${field}.`);
+        if (!counts[field] || counts[field] > (field === 'manifest_file' ? 1 : 50)) fail(400, `Invalid file count for ${field}.`);
     }
     return validated;
 }

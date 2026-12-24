@@ -8,27 +8,27 @@ const ASSET_BUCKET = process.env.MINDSPARK_ASSET_BUCKET || process.env.BUCKET_NA
 
 const safePathPart = (value) => String(value || 'unknown').replace(/[^a-zA-Z0-9._-]/g, '_');
 
+const isStorageUrlReference = (value) => typeof value === 'string' && (
+    /supabase\.co\/storage\/v1\/object\//.test(value)
+    || value.startsWith('projectanu/')
+    || value.startsWith('question-images/')
+    || value.startsWith(`${ASSET_BUCKET}/`)
+);
+
 const hydrateAssetValue = async (value, key = '') => {
     if (Array.isArray(value)) return Promise.all(value.map((item) => hydrateAssetValue(item)));
     if (value && typeof value === 'object') {
         const output = {};
         for (const [childKey, child] of Object.entries(value)) {
             const isUrlField = typeof child === 'string' && ['url', 'image_url', 'public_url'].includes(childKey);
-            const isStorageReference = isUrlField && (
-                /supabase\.co\/storage\/v1\/object\//.test(child)
-                || child.startsWith('projectanu/')
-                || child.startsWith('question-images/')
-            );
+            const isStorageReference = isUrlField && isStorageUrlReference(child);
             if (isStorageReference) output[`${childKey}_storage_path`] = child;
             output[childKey] = await hydrateAssetValue(child, childKey);
         }
         return output;
     }
     if (typeof value !== 'string' || !['url', 'image_url', 'public_url'].includes(key)) return value;
-    const isStorageReference = /supabase\.co\/storage\/v1\/object\//.test(value)
-        || value.startsWith('projectanu/')
-        || value.startsWith('question-images/');
-    return isStorageReference ? signAsset(value, { defaultSourceBucket: ASSET_BUCKET }) : value;
+    return isStorageUrlReference(value) ? signAsset(value, { defaultSourceBucket: ASSET_BUCKET }) : value;
 };
 
 const hydrateQuestion = async (row) => ({
@@ -215,38 +215,10 @@ const UFC_PROBE_ORIENTATION_MINDSPARK_QUESTIONS = [
         question_type: 'type1',
         prompt: 'Identify the correct notch marker in the ultrasound image.',
         options: [
-            {
-                key: 'A',
-                value: '1',
-                text: 'Image A',
-                image_url: 'https://drive.google.com/thumbnail?id=1Tb7u_aRbb7iaJ97vU93oJmufOGiJLUU3&sz=w1000',
-                image_alt: 'PO 1.JPG',
-                drive_url: 'https://drive.google.com/file/d/1Tb7u_aRbb7iaJ97vU93oJmufOGiJLUU3/view?usp=drive_link',
-            },
-            {
-                key: 'B',
-                value: '2',
-                text: 'Image B',
-                image_url: 'https://drive.google.com/thumbnail?id=1faNTyJWGGIb6mp5O8C8JOiAucHE6xl25&sz=w1000',
-                image_alt: 'PO 2.jpg',
-                drive_url: 'https://drive.google.com/file/d/1faNTyJWGGIb6mp5O8C8JOiAucHE6xl25/view?usp=drive_link',
-            },
-            {
-                key: 'C',
-                value: '3',
-                text: 'Image C',
-                image_url: 'https://drive.google.com/thumbnail?id=14jO-NOjiK3v8m_c1NP8xU1r-p7j5RjfT&sz=w1000',
-                image_alt: 'PO 3.jpg',
-                drive_url: 'https://drive.google.com/file/d/14jO-NOjiK3v8m_c1NP8xU1r-p7j5RjfT/view?usp=drive_link',
-            },
-            {
-                key: 'D',
-                value: '4',
-                text: 'Image D',
-                image_url: 'https://drive.google.com/thumbnail?id=19OsCJ8AdfNUvxxUdqtmdz-9r7tfvMRlE&sz=w1000',
-                image_alt: 'PO 4.jpg',
-                drive_url: 'https://drive.google.com/file/d/19OsCJ8AdfNUvxxUdqtmdz-9r7tfvMRlE/view?usp=drive_link',
-            },
+            { key: 'A', value: '1', text: 'Image A' },
+            { key: 'B', value: '2', text: 'Image B' },
+            { key: 'C', value: '3', text: 'Image C' },
+            { key: 'D', value: '4', text: 'Image D' },
         ],
         correct_answer: {
             key: 'B',
@@ -1055,7 +1027,10 @@ const upsertUfcMindSparkQuestions = async (questions, resourceFilterSql, moduleN
                 metadata = EXCLUDED.metadata,
                 assets = EXCLUDED.assets,
                 is_active = true,
-                updated_at = now()`,
+                updated_at = now()
+             WHERE mind_spark_questions.created_by IS NULL
+               AND NOT (mind_spark_questions.options::text ~* '"(image_url|imageUrl|url|asset_url)"\\s*:\\s*"[^"]+')
+               AND jsonb_array_length(COALESCE(mind_spark_questions.assets, '[]'::jsonb)) = 0`,
             [
                 UFC_CERTIFICATE_ID,
                 q.mindspark_no,
@@ -2654,6 +2629,7 @@ const createMindSparkQuestions = async (requester, payload) => {
                     assets = EXCLUDED.assets,
                     metadata = EXCLUDED.metadata,
                     is_active = EXCLUDED.is_active,
+                    created_by = COALESCE(EXCLUDED.created_by, mind_spark_questions.created_by),
                     updated_at = NOW()
                  RETURNING *`,
                 [

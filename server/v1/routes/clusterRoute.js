@@ -26,7 +26,7 @@ clusterRouter.post('/clusters/:cluster_id/recordings/complete', directRecordingU
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-        files: 91 // Allow up to 30 JSON, 30 audio, 30 image, and 1 manifest file
+        files: 151 // Allow up to 50 JSON, 50 audio, 50 image, and 1 manifest file
     }
 });
 
@@ -55,13 +55,13 @@ clusterRouter.get('/clusters/:cluster_id/recordings/:recording_id/download', get
 clusterRouter.post('/clusters/:cluster_id/volumes/:volume_id/transform', transformClusterVolumeController);
 
 const recordingUploadFields = upload.fields([
-    { name: 'recording_file', maxCount: 30 },
-    { name: 'recording_files', maxCount: 30 },
-    { name: 'rec_files', maxCount: 30 },
-    { name: 'audio_file', maxCount: 30 },
-    { name: 'audio_files', maxCount: 30 },
-    { name: 'images', maxCount: 30 },
-    { name: 'image_files', maxCount: 30 },
+    { name: 'recording_file', maxCount: 50 },
+    { name: 'recording_files', maxCount: 50 },
+    { name: 'rec_files', maxCount: 50 },
+    { name: 'audio_file', maxCount: 50 },
+    { name: 'audio_files', maxCount: 50 },
+    { name: 'images', maxCount: 50 },
+    { name: 'image_files', maxCount: 50 },
     { name: 'manifest_file', maxCount: 1 },
     { name: 'manifest', maxCount: 1 }
 ]);

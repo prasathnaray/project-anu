@@ -459,6 +459,18 @@ function CustomCourse() {
                 <div className="flex flex-wrap items-center gap-6 mb-2 text-xs">
                   <span className="font-semibold text-gray-700">Courses</span>
                   <span className="text-gray-500">Practice 1, 2, 3, 4 and Test 1, 2. Choose one or several.</span>
+                  <button
+                    type="button"
+                    onClick={() => setFormData((prev) => ({
+                      ...prev,
+                      course_options: prev.course_options.length === COURSE_OPTIONS.length
+                        ? []
+                        : COURSE_OPTIONS.map((option) => option.value),
+                    }))}
+                    className="ml-auto px-2.5 py-1 rounded border border-[#8DC63F] text-[#5d8f20] hover:bg-[#8DC63F] hover:text-white text-xs font-medium cursor-pointer transition-colors"
+                  >
+                    {formData.course_options.length === COURSE_OPTIONS.length ? 'Deselect All' : 'Select All'}
+                  </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {COURSE_OPTIONS.map((option) => <label key={option.value} className="flex items-center gap-2 text-sm text-gray-700">

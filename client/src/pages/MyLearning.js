@@ -4699,6 +4699,57 @@ const UFC_TYPE_FILTERS = [
   { id: 'resource', label: 'Learning Resource' },
   { id: 'challenge', label: 'Challenges' },
 ];
+const UFC_CERTIFICATION_TEST_ID = '__ufc_certification_test__';
+const UFC_CERTIFICATION_TEST_TOPICS = [
+  {
+    id: 'scanning-room-orientation',
+    title: 'Scanning Room Orientation',
+    kind: 'step',
+    matchers: ['scanning room orientation'],
+    maxMarks: null,
+  },
+  {
+    id: 'challenge-1',
+    title: 'Challenge 1 - Scan Setup Mission',
+    shortTitle: 'Challenge 1 - Scan Setup Mission',
+    kind: 'challenge',
+    scoreField: 'challenge_1_score',
+    matchers: ['scan setup mission', 'challenge 1 - scan setup'],
+    maxMarks: 6,
+  },
+  {
+    id: 'challenge-2',
+    title: 'Challenge 2 - Probe Control Mission ',
+    shortTitle: 'Challenge 2 - Probe Control Mission',
+    kind: 'challenge',
+    scoreField: 'challenge_2_score',
+    matchers: ['probe control mission', 'challenge 2 - probe control'],
+    maxMarks: 6,
+  },
+  {
+    id: 'challenge-3',
+    title: 'Challenge 3 - Image Optimization Mission ',
+    shortTitle: 'Challenge 3 - Image Optimization Mission',
+    kind: 'challenge',
+    scoreField: 'challenge_3_score',
+    matchers: ['image optimization mission', 'challenge 3 - image optimization'],
+    maxMarks: 7,
+  },
+  {
+    id: 'final-step',
+    title: 'Final Step - Report Review and Patient Communication',
+    kind: 'step',
+    matchers: ['report review and patient communication', 'final step - report review'],
+    maxMarks: null,
+  },
+  {
+    id: 'summary',
+    title: 'Certification Summary Dashboard',
+    kind: 'summary',
+    matchers: ['certification summary dashboard'],
+    maxMarks: 19,
+  },
+];
 
 const RESOURCE_TYPE_MAP = {
   'Learning Resource': 'resource',
@@ -10117,6 +10168,7 @@ function MyLearning() {
   const [interpretModal, setInterpretModal] = React.useState(null);
   const [attemptModal, setAttemptModal] = React.useState(null);
   const [mindSparkQuizModal, setMindSparkQuizModal] = React.useState(null);
+  const [ufcTestRecord, setUfcTestRecord] = React.useState(null);
 
   // ── Auth ─────────────────────────────────────────────────────────────────
   const token = localStorage.getItem('user_token');
@@ -10156,6 +10208,23 @@ function MyLearning() {
         setCerts(t.certs);
         setModules(t.modules);
         setResources(t.resources);
+
+        const ufcCert = t.certs.find(c => c.label === 'UFC');
+        const ufcTestRes = ufcCert
+          ? (t.modules[ufcCert.id] || [])
+              .flatMap(m => t.resources[m.id] || [])
+              .find(r => r.certificateId === ufcCert.id && (r.type === 'test' || normalizeSortKey(r.name).includes('certification test')))
+          : null;
+        if (ufcTestRes?.id) {
+          fetch(`${BASE_URL}/api/v1/ufc-tests/${ufcTestRes.id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+            .then(res => (res.ok ? res.json() : null))
+            .then(scoreData => setUfcTestRecord(scoreData || null))
+            .catch(() => setUfcTestRecord(null));
+        } else {
+          setUfcTestRecord(null);
+        }
 
         const first = t.certs[0];
         if (first) {
@@ -10219,6 +10288,81 @@ function MyLearning() {
   });
 
   const activeUnit = normalizeModuleSortLabel(activeModMeta?.label);
+  const isUfcTab = activeCertMeta?.label === 'UFC';
+  const isCertificationTestSelected = isUfcTab && activeModule === UFC_CERTIFICATION_TEST_ID;
+  const allUfcResources = isUfcTab
+    ? currentModules.flatMap(m => (resources[m.id] || []).filter(r => r.certificateId === activeCert))
+    : [];
+  const ufcCertTestSteps = UFC_CERTIFICATION_TEST_TOPICS
+    .filter(item => item.kind !== 'summary')
+    .map(item => {
+      const matchedRes = allUfcResources.find(r => {
+        const nameKey = normalizeSortKey(r.name);
+        const topicKey = normalizeSortKey(r.topic);
+        return item.matchers.some(m => nameKey.includes(m) || topicKey.includes(m));
+      }) || null;
+
+      let score = 0;
+      let hasScore = false;
+      if (item.kind === 'challenge') {
+        if (ufcTestRecord && ufcTestRecord[item.scoreField] !== undefined && ufcTestRecord[item.scoreField] !== null) {
+          score = Number(ufcTestRecord[item.scoreField]);
+          hasScore = true;
+        } else if (matchedRes?.activityData) {
+          if (matchedRes.activityData.total === item.maxMarks) {
+            score = Number(matchedRes.activityData.correct || 0);
+            hasScore = isResourceDone(matchedRes);
+          } else if (matchedRes.activityData.scorePercentage !== null && matchedRes.activityData.scorePercentage !== undefined) {
+            score = Math.round((Number(matchedRes.activityData.scorePercentage) / 100) * item.maxMarks);
+            hasScore = isResourceDone(matchedRes);
+          } else if (isResourceDone(matchedRes)) {
+            score = item.maxMarks;
+            hasScore = true;
+          }
+        } else if (matchedRes && isResourceDone(matchedRes)) {
+          score = item.maxMarks;
+          hasScore = true;
+        }
+      }
+
+      const completed = item.kind === 'challenge'
+        ? (ufcTestRecord != null && hasScore) || (matchedRes ? isResourceDone(matchedRes) : false)
+        : ufcTestRecord != null || (matchedRes ? isResourceDone(matchedRes) : false);
+
+      return {
+        ...item,
+        matchedRes,
+        completed,
+        score,
+        progressPct: completed ? 100 : 0,
+      };
+    });
+  const ufcCertChallengeEntries = ufcCertTestSteps.filter(item => item.kind === 'challenge');
+  const ufcCertCompletedSteps = ufcCertTestSteps.filter(item => item.completed).length;
+  const ufcCertTotalSteps = ufcCertTestSteps.length;
+  const ufcCertStepProgressPct = ufcCertTotalSteps
+    ? Math.round((ufcCertCompletedSteps / ufcCertTotalSteps) * 100)
+    : 0;
+  const ufcCertEarnedMarks = ufcCertChallengeEntries.reduce(
+    (sum, item) => sum + (item.completed ? item.score : 0),
+    0
+  );
+  const ufcCertMaxMarks = ufcCertChallengeEntries.reduce((sum, item) => sum + item.maxMarks, 0);
+  const ufcCertOverallPct = ufcCertMaxMarks
+    ? Math.round((ufcCertEarnedMarks / ufcCertMaxMarks) * 100)
+    : 0;
+  const ufcCertTestItems = [
+    ...ufcCertTestSteps,
+    {
+      ...UFC_CERTIFICATION_TEST_TOPICS[UFC_CERTIFICATION_TEST_TOPICS.length - 1],
+      completed: ufcCertCompletedSteps === ufcCertTotalSteps && ufcCertTotalSteps > 0,
+      progressPct: ufcCertStepProgressPct,
+      score: ufcCertEarnedMarks,
+    },
+  ];
+  const visibleCertTestTopics = ufcCertTestItems.filter(item =>
+    !search.trim() || item.title.toLowerCase().includes(search.trim().toLowerCase())
+  );
   const visibleCustomCourses = taggedCustomCourses
     .filter(course => activeCertMeta?.label === course.tagged_certificate_name &&
       activeUnit === course.tagged_unit_name &&
@@ -10235,8 +10379,6 @@ function MyLearning() {
     .filter(k => byType[k]?.length > 0)
     .map(typeKey => {
       const isFlat = typeKey === 'interpret' || typeKey === 'challenge';
-      //down variable is working fine
-      //const isFlat = typeKey === 'interpret' || typeKey === 'test';
       if (isFlat) return { typeKey, flatList: true, accordions: [], directRows: byType[typeKey] || [] };
       const { accordions, directRows } = buildTopicGroups(byType[typeKey] || [], activeModMeta?.label || '');
       return { typeKey, flatList: false, accordions, directRows };
@@ -10361,6 +10503,31 @@ function MyLearning() {
                           </button>
                         );
                       })}
+                      {isUfcTab && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveModule(UFC_CERTIFICATION_TEST_ID);
+                            setActiveFilter('all');
+                            setSearch('');
+                            setOpenTopics({});
+                          }}
+                          className={`w-full text-left p-3 rounded-lg border transition-all
+                            ${isCertificationTestSelected
+                              ? 'border-[#8DC63F] bg-[#8DC63F]/5 cursor-pointer'
+                              : 'border-gray-200 hover:border-[#8DC63F] hover:bg-[#8DC63F]/5 cursor-pointer'}`}
+                        >
+                          <div className="flex justify-between items-center">
+                            <span className={`text-sm font-medium ${isCertificationTestSelected ? 'text-[#8DC63F]' : 'text-gray-700'}`}>
+                              Certification Test
+                            </span>
+                            <ChevronRight
+                              size={15}
+                              className={isCertificationTestSelected ? 'text-[#8DC63F]' : 'text-gray-400'}
+                            />
+                          </div>
+                        </button>
+                      )}
                     </div>
 
                     {activeModMeta && !activeModMeta.locked && (
@@ -10406,43 +10573,193 @@ function MyLearning() {
                       </div>
                     </div>
 
-                    {visibleCustomCourses.length > 0 && (
+                    {isCertificationTestSelected ? (
                       <div className="mb-6">
-                        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Custom Courses</h3>
-                        <div className="flex flex-col gap-2">
-                          {visibleCustomCourses.map(course => (
-                            <div key={course.mapping_id} className="px-4 py-3 rounded-xl border border-[#8DC63F]/30 bg-white">
-                              <div className="text-sm font-semibold text-gray-700">{course.course_name}</div>
-                              <div className="text-xs text-gray-500 mt-1">{course.cluster_name || 'Cluster'}</div>
-                            </div>
-                          ))}
+                        <div className="flex items-center gap-2 mb-3">
+                          <ClipboardCheck size={13} className="text-[#8DC63F]" />
+                          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                            Certification Test
+                          </span>
+                          <div className="flex-1 h-px bg-gray-100" />
+                          <span className="text-[10px] text-gray-400">{visibleCertTestTopics.length}</span>
                         </div>
-                      </div>
-                    )}
+                        {visibleCertTestTopics.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center py-16 text-gray-400 border rounded-xl bg-white">
+                            <BookOpen size={36} className="mb-3 text-gray-300" />
+                            <p className="text-sm font-medium">No resources found</p>
+                            <p className="text-xs mt-1">Try adjusting your filter or search</p>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-3">
+                            {visibleCertTestTopics.map(item => {
+                              const topicKey = `cert-test::${item.id}`;
+                              const isOpen = !!openTopics[topicKey];
+                              const isSummary = item.kind === 'summary';
+                              return (
+                                <div key={item.id}>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleTopic(topicKey)}
+                                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-all cursor-pointer
+                                      ${isOpen
+                                        ? 'border-[#8DC63F] bg-[#8DC63F]/5'
+                                        : 'border-gray-200 bg-white hover:border-[#8DC63F]/50 hover:bg-[#8DC63F]/[0.02]'}`}
+                                  >
+                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors
+                                      ${isOpen || item.completed ? 'bg-[#8DC63F] text-white' : 'bg-gray-100 text-gray-400'}`}>
+                                      <ClipboardCheck size={15} />
+                                    </div>
+                                    <div className="flex-1 text-left min-w-0">
+                                      <p className={`text-sm font-semibold transition-colors ${isOpen ? 'text-[#8DC63F]' : 'text-gray-700'}`}>
+                                        {item.title}
+                                      </p>
+                                      <p className="text-[11px] text-gray-400 mt-0.5">
+                                        {isSummary
+                                          ? `${ufcCertCompletedSteps}/${ufcCertTotalSteps} completed • Overall: ${ufcCertOverallPct}%`
+                                          : item.kind === 'challenge'
+                                            ? `${item.completed ? '1/1 completed' : 'Not completed'} • Score: ${item.completed ? item.score : 0}/${item.maxMarks}`
+                                            : (item.completed ? '1/1 completed' : 'Not completed')}
+                                      </p>
+                                    </div>
+                                    <div className="w-20 bg-gray-100 rounded-full h-1.5 flex-shrink-0">
+                                      <div
+                                        className="h-1.5 rounded-full bg-[#8DC63F] transition-all duration-500"
+                                        style={{ width: `${item.progressPct}%` }}
+                                      />
+                                    </div>
+                                    {item.completed ? (
+                                      <div className="flex items-center gap-1 text-[#8DC63F] flex-shrink-0">
+                                        <CheckCircle2 size={15} className="fill-[#8DC63F] text-white" />
+                                        <span className="text-[11px] font-semibold">Completed</span>
+                                      </div>
+                                    ) : (
+                                      <span className="text-[10px] font-medium text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 flex-shrink-0">
+                                        Not completed
+                                      </span>
+                                    )}
+                                    {isOpen
+                                      ? <ChevronDown size={16} className="text-[#8DC63F] flex-shrink-0" />
+                                      : <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
+                                    }
+                                  </button>
+                                  {isOpen && (
+                                    <div className="mt-2 pl-4 border-l-2 border-[#8DC63F]/20 ml-4">
+                                      {isSummary ? (
+                                        <div className="p-4 rounded-xl border border-gray-200 bg-white space-y-3">
+                                          <div className="flex items-center justify-between">
+                                            <span className="text-xs font-semibold text-gray-700">Challenge Scores</span>
+                                            <span className={`text-[11px] font-semibold ${item.completed ? 'text-[#8DC63F]' : 'text-amber-600'}`}>
+                                              {item.completed ? 'Completed' : 'Not completed'}
+                                            </span>
+                                          </div>
 
-                    {filtered.length === 0 && visibleCustomCourses.length === 0 && (
-                      <div className="flex flex-col items-center justify-center py-16 text-gray-400 border rounded-xl bg-white">
-                        <BookOpen size={36} className="mb-3 text-gray-300" />
-                        <p className="text-sm font-medium">No resources found</p>
-                        <p className="text-xs mt-1">Try adjusting your filter or search</p>
-                      </div>
-                    )}
+                                          <div className="space-y-2">
+                                            {ufcCertChallengeEntries.map(ch => (
+                                              <div
+                                                key={ch.id}
+                                                className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border border-gray-100 bg-gray-50"
+                                              >
+                                                <div className="min-w-0">
+                                                  <p className="text-xs font-medium text-gray-700 truncate">
+                                                    {ch.shortTitle}
+                                                  </p>
+                                                  <p className="text-[11px] text-gray-400">
+                                                    {ch.completed ? 'Completed' : 'Not completed'}
+                                                  </p>
+                                                </div>
+                                                <span className="text-xs font-semibold text-gray-800 shrink-0">
+                                                  {ch.completed ? ch.score : 0} / {ch.maxMarks} Marks
+                                                </span>
+                                              </div>
+                                            ))}
+                                          </div>
 
-                    {sections.map(({ typeKey, flatList, accordions, directRows }) => (
-                      <TypeSection
-                        key={typeKey}
-                        typeKey={typeKey}
-                        flatList={flatList}
-                        accordions={accordions}
-                        directRows={directRows}
-                        openTopics={openTopics}
-                        onToggleTopic={toggleTopic}
-                        token={token}
-                        onOpenInterpretModal={setInterpretModal}
-                        onOpenAttemptModal={setAttemptModal}
-                        onOpenMindSparkQuiz={setMindSparkQuizModal}
-                      />
-                    ))}
+                                          <div className="pt-3 border-t border-gray-100">
+                                            <div className="flex items-center justify-between mb-1.5">
+                                              <span className="text-xs font-semibold text-gray-700">
+                                                Overall Percentage ({ufcCertEarnedMarks} / {ufcCertMaxMarks} Marks)
+                                              </span>
+                                              <span className="text-sm font-bold text-[#8DC63F]">
+                                                {ufcCertOverallPct}%
+                                              </span>
+                                            </div>
+                                            <div className="w-full bg-gray-100 rounded-full h-2">
+                                              <div
+                                                className="h-2 rounded-full bg-[#8DC63F] transition-all duration-500"
+                                                style={{ width: `${ufcCertOverallPct}%` }}
+                                              />
+                                            </div>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div className="px-4 py-3 rounded-xl border border-gray-200 bg-white flex items-center justify-between gap-3">
+                                          <div>
+                                            <p className="text-xs font-medium text-gray-700">{item.title}</p>
+                                            <p className="text-[11px] text-gray-400 mt-0.5">
+                                              Progress: {item.progressPct}%
+                                              {item.kind === 'challenge'
+                                                ? ` • Score: ${item.completed ? item.score : 0} / ${item.maxMarks} Marks`
+                                                : ''}
+                                            </p>
+                                          </div>
+                                          {item.completed ? (
+                                            <span className="text-[11px] font-semibold text-[#8DC63F]">Completed</span>
+                                          ) : (
+                                            <span className="text-[10px] font-medium text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                                              Not completed
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <>
+                        {visibleCustomCourses.length > 0 && (
+                          <div className="mb-6">
+                            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Custom Courses</h3>
+                            <div className="flex flex-col gap-2">
+                              {visibleCustomCourses.map(course => (
+                                <div key={course.mapping_id} className="px-4 py-3 rounded-xl border border-[#8DC63F]/30 bg-white">
+                                  <div className="text-sm font-semibold text-gray-700">{course.course_name}</div>
+                                  <div className="text-xs text-gray-500 mt-1">{course.cluster_name || 'Cluster'}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {filtered.length === 0 && visibleCustomCourses.length === 0 && (
+                          <div className="flex flex-col items-center justify-center py-16 text-gray-400 border rounded-xl bg-white">
+                            <BookOpen size={36} className="mb-3 text-gray-300" />
+                            <p className="text-sm font-medium">No resources found</p>
+                            <p className="text-xs mt-1">Try adjusting your filter or search</p>
+                          </div>
+                        )}
+
+                        {sections.map(({ typeKey, flatList, accordions, directRows }) => (
+                          <TypeSection
+                            key={typeKey}
+                            typeKey={typeKey}
+                            flatList={flatList}
+                            accordions={accordions}
+                            directRows={directRows}
+                            openTopics={openTopics}
+                            onToggleTopic={toggleTopic}
+                            token={token}
+                            onOpenInterpretModal={setInterpretModal}
+                            onOpenAttemptModal={setAttemptModal}
+                            onOpenMindSparkQuiz={setMindSparkQuizModal}
+                          />
+                        ))}
+                      </>
+                    )}
                   </div>
                 </div>
               </>

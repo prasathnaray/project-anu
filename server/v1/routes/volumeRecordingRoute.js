@@ -7,7 +7,7 @@ const multer = require('multer');
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-        files: 91 // Allow up to 30 JSON, 30 audio, 30 image, and 1 manifest file
+        files: 151 // Allow up to 50 JSON, 50 audio, 50 image, and 1 manifest file
     }
 });
 
@@ -17,9 +17,9 @@ volumeRecordingRouter.get('/recordings', getRecordingsController);
 // Both recording types accept repeated recording/audio/image files and one manifest.
 volumeRecordingRouter.post('/uploadvolumerecording',
     upload.fields([
-        { name: 'recording_file', maxCount: 30 },
-        { name: 'audio_file', maxCount: 30 },
-        { name: 'images', maxCount: 30 },
+        { name: 'recording_file', maxCount: 50 },
+        { name: 'audio_file', maxCount: 50 },
+        { name: 'images', maxCount: 50 },
         { name: 'manifest_file', maxCount: 1 }
     ]),
     volRecordingC
