@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/create-resource
+  type: http
+  seq: 265
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/create-resource'
+  body:
+    type: json
+    data: |-
+      {
+        "module_id": "",
+        "resource_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,10 @@
+info:
+  name: 'POST /api/v1/sessions/users/:email/logout-all'
+  type: http
+  seq: 13
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sessions/users/{{email}}/logout-all'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

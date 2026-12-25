@@ -1,0 +1,16 @@
+info:
+  name: 'PUT /api/v1/recordings/:recordingId/validation'
+  type: http
+  seq: 152
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/recordings/{{recordingId}}/validation'
+  body:
+    type: json
+    data: |-
+      {
+        "state": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

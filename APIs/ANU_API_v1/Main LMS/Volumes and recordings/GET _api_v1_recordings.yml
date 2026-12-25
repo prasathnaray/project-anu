@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/recordings
+  type: http
+  seq: 92
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/recordings'
+  params:
+    - name: volume_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

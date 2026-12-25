@@ -1,0 +1,16 @@
+info:
+  name: 'POST /api/v1/clusters/:cluster_id/recordings/complete'
+  type: http
+  seq: 100
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/clusters/{{cluster_id}}/recordings/complete'
+  body:
+    type: json
+    data: |-
+      {
+        "uploadToken": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

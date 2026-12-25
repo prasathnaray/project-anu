@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/create-question
+  type: http
+  seq: 199
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/create-question'
+  body:
+    type: json
+    data: |-
+      {
+        "mindsparkNo": "",
+        "mindspark_no": "",
+        "questions": "",
+        "resource_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

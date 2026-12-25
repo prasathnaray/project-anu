@@ -1,0 +1,22 @@
+info:
+  name: PUT /api/v1/update-scan-center
+  type: http
+  seq: 190
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/update-scan-center'
+  body:
+    type: json
+    data: |-
+      {
+        "admin_user_email": "",
+        "center_address": "",
+        "center_email": "",
+        "center_id": "",
+        "center_name": "",
+        "center_phone": "",
+        "status": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

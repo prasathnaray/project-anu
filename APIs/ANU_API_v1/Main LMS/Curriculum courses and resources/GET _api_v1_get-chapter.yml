@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/get-chapter
+  type: http
+  seq: 53
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/get-chapter'
+  params:
+    - name: course_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

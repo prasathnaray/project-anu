@@ -1,0 +1,23 @@
+info:
+  name: GET /api/v1/activity-logs/recent
+  type: http
+  seq: 183
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/activity-logs/recent'
+  params:
+    - name: limit
+      value: ''
+      type: query
+    - name: module
+      value: ''
+      type: query
+    - name: page
+      value: ''
+      type: query
+    - name: role
+      value: ''
+      type: query
+    - name: status
+      value: ''
+      type: query

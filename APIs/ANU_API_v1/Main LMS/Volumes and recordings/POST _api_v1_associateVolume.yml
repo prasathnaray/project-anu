@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/associateVolume
+  type: http
+  seq: 94
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/associateVolume'
+  body:
+    type: json
+    data: |-
+      {
+        "r_id": "",
+        "shadowrec_id": "",
+        "steprec_id": "",
+        "volume_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

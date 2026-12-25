@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/create-course
+  type: http
+  seq: 40
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/create-course'
+  body:
+    type: json
+    data: |-
+      {
+        "certificate_name": "",
+        "curiculum_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,37 @@
+info:
+  name: 'PUT /api/v1/mind-spark-questions/:question_id'
+  type: http
+  seq: 197
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/mind-spark-questions/{{question_id}}'
+  body:
+    type: json
+    data: |-
+      {
+        "answer": "",
+        "assets": "",
+        "correctAnswer": "",
+        "correct_answer": "",
+        "feedbackCorrect": "",
+        "feedbackWrong": "",
+        "feedback_correct": "",
+        "feedback_wrong": "",
+        "isActive": "",
+        "is_active": "",
+        "metadata": "",
+        "mindsparkNo": "",
+        "mindspark_no": "",
+        "options": "",
+        "options_available": "",
+        "prompt": "",
+        "question": "",
+        "questionNo": "",
+        "questionType": "",
+        "question_no": "",
+        "question_query": "",
+        "question_type": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

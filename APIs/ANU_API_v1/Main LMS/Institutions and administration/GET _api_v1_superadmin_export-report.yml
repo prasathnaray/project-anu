@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/superadmin/export-report
+  type: http
+  seq: 180
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/superadmin/export-report'
+  params:
+    - name: format
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,20 @@
+info:
+  name: POST /api/v1/create-batch
+  type: http
+  seq: 28
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/create-batch'
+  body:
+    type: json
+    data: |-
+      {
+        "batch_end_date": "",
+        "batch_name": "",
+        "batch_start_date": "",
+        "certification_data": "",
+        "curiculum_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

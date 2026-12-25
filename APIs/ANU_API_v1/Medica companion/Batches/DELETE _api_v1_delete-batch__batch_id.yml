@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/delete-batch/:batch_id'
+  type: http
+  seq: 235
+http:
+  method: DELETE
+  url: '{{medicaBaseUrl}}/api/v1/delete-batch/{{batch_id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

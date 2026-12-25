@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/create-resource
+  type: http
+  seq: 54
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/create-resource'
+  body:
+    type: json
+    data: |-
+      {
+        "learning_module_id": "",
+        "resource_name": "",
+        "resource_type": "",
+        "topic": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

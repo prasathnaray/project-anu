@@ -1,0 +1,10 @@
+info:
+  name: 'POST /api/v1/volumes/:volume_id/enhance'
+  type: http
+  seq: 66
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/volumes/{{volume_id}}/enhance'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

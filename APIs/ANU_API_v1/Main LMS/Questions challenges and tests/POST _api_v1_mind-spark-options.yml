@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/mind-spark-options
+  type: http
+  seq: 192
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/mind-spark-options'
+  body:
+    type: json
+    data: |-
+      {
+        "correct_opt": "",
+        "r_id": "",
+        "status": "",
+        "user_opt": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

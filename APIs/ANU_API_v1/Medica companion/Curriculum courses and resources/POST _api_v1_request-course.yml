@@ -1,0 +1,16 @@
+info:
+  name: POST /api/v1/request-course
+  type: http
+  seq: 258
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/request-course'
+  body:
+    type: json
+    data: |-
+      {
+        "course_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

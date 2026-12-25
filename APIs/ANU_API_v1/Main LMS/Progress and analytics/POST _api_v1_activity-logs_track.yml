@@ -1,0 +1,36 @@
+info:
+  name: POST /api/v1/activity-logs/track
+  type: http
+  seq: 181
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/activity-logs/track'
+  params:
+    - name: isVR
+      value: ''
+      type: query
+    - name: isVr
+      value: ''
+      type: query
+    - name: isvr
+      value: ''
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "action": "",
+        "isVR": "",
+        "isVr": "",
+        "isvr": "",
+        "metadata": "",
+        "module": "",
+        "role": "",
+        "status": "",
+        "targetId": "",
+        "targetType": "",
+        "userId": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

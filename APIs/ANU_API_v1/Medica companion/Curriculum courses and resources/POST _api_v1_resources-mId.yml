@@ -1,0 +1,16 @@
+info:
+  name: POST /api/v1/resources-mId
+  type: http
+  seq: 267
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/resources-mId'
+  body:
+    type: json
+    data: |-
+      {
+        "module_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

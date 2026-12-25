@@ -1,0 +1,8 @@
+opencollection: 1.0.0
+info:
+  name: ANU API v1
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

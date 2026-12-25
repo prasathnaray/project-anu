@@ -1,0 +1,10 @@
+info:
+  name: 'GET /api/v1/volumes/:volume_id/enhancement/files'
+  type: http
+  seq: 67
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/volumes/{{volume_id}}/enhancement/files'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

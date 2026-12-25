@@ -1,0 +1,16 @@
+info:
+  name: POST /api/v1/sv-upload/complete
+  type: http
+  seq: 69
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sv-upload/complete'
+  body:
+    type: json
+    data: |-
+      {
+        "uploadToken": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

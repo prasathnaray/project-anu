@@ -1,0 +1,10 @@
+info:
+  name: GET /api/v1/profile
+  type: http
+  seq: 236
+http:
+  method: GET
+  url: '{{medicaBaseUrl}}/api/v1/profile'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

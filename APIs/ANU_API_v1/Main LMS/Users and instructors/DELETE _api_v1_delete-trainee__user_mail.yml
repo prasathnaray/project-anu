@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/delete-trainee/:user_mail'
+  type: http
+  seq: 36
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/delete-trainee/{{user_mail}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

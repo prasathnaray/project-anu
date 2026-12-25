@@ -1,0 +1,7 @@
+info:
+  name: GET /api/v1/activity-logs/statistics
+  type: http
+  seq: 182
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/activity-logs/statistics'

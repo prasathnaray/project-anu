@@ -1,0 +1,10 @@
+info:
+  name: GET /api/v1/tllist
+  type: http
+  seq: 270
+http:
+  method: GET
+  url: '{{medicaBaseUrl}}/api/v1/tllist'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

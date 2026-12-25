@@ -1,0 +1,10 @@
+info:
+  name: 'GET /api/v1/ufc-tests/:resourceId'
+  type: http
+  seq: 224
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/ufc-tests/{{resourceId}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

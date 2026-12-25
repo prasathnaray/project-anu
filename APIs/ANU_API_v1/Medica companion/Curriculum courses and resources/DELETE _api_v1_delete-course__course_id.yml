@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/delete-course/:course_id'
+  type: http
+  seq: 254
+http:
+  method: DELETE
+  url: '{{medicaBaseUrl}}/api/v1/delete-course/{{course_id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

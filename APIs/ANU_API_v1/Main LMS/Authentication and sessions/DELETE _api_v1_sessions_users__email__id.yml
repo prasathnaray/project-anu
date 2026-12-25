@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/sessions/users/:email/:id'
+  type: http
+  seq: 12
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/sessions/users/{{email}}/{{id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

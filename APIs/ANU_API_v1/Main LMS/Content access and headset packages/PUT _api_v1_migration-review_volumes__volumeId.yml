@@ -1,0 +1,17 @@
+info:
+  name: 'PUT /api/v1/migration-review/volumes/:volumeId'
+  type: http
+  seq: 147
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/migration-review/volumes/{{volumeId}}'
+  body:
+    type: json
+    data: |-
+      {
+        "institutionId": "",
+        "ownerScope": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

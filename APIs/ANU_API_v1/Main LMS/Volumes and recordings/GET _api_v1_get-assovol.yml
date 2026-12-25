@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/get-assovol
+  type: http
+  seq: 188
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/get-assovol'
+  params:
+    - name: r_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,17 @@
+info:
+  name: PUT /api/v1/trainee/update
+  type: http
+  seq: 63
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/trainee/update'
+  params:
+    - name: batch_id
+      value: ''
+      type: query
+    - name: user_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

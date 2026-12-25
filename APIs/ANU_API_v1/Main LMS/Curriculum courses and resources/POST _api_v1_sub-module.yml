@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/sub-module
+  type: http
+  seq: 51
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sub-module'
+  body:
+    type: json
+    data: |-
+      {
+        "module_id": "",
+        "submod_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,10 @@
+info:
+  name: POST /api/v1/streaming/viewer-session
+  type: http
+  seq: 20
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/streaming/viewer-session'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

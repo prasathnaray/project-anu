@@ -1,0 +1,10 @@
+info:
+  name: 'PATCH /api/v1/admin/notifications/:notification_id/read'
+  type: http
+  seq: 123
+http:
+  method: PATCH
+  url: '{{baseUrl}}/api/v1/admin/notifications/{{notification_id}}/read'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

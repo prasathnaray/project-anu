@@ -1,0 +1,46 @@
+info:
+  name: POST /api/v1/sv-upload
+  type: http
+  seq: 70
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sv-upload'
+  body:
+    type: multipart-form
+    data:
+      - name: animated_volume
+        type: text
+        value: ''
+      - name: description
+        type: text
+        value: ''
+      - name: maternal_age
+        type: text
+        value: ''
+      - name: measurements
+        type: text
+        value: ''
+      - name: plane
+        type: text
+        value: ''
+      - name: trimester
+        type: text
+        value: ''
+      - name: volume_fetal_presentation
+        type: text
+        value: ''
+      - name: volume_ga
+        type: text
+        value: ''
+      - name: volume_name
+        type: text
+        value: ''
+      - name: volume_type
+        type: text
+        value: ''
+      - name: file
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

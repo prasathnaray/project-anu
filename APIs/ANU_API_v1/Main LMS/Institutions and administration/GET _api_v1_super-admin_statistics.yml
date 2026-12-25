@@ -1,0 +1,10 @@
+info:
+  name: GET /api/v1/super-admin/statistics
+  type: http
+  seq: 161
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/super-admin/statistics'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

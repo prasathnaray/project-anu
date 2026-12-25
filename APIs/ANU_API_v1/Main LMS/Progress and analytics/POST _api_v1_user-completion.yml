@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/user-completion
+  type: http
+  seq: 21
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/user-completion'
+  body:
+    type: json
+    data: |-
+      {
+        "course_id": "",
+        "isCompleted": "",
+        "module_id": "",
+        "user_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

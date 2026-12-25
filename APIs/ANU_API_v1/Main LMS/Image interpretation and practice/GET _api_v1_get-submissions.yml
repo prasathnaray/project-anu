@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/get-submissions
+  type: http
+  seq: 209
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/get-submissions'
+  params:
+    - name: resource_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

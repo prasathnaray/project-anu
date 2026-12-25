@@ -1,0 +1,14 @@
+info:
+  name: POST /api/v1/account-verification/request
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/account-verification/request'
+  body:
+    type: json
+    data: |-
+      {
+        "email": "",
+        "purpose": ""
+      }

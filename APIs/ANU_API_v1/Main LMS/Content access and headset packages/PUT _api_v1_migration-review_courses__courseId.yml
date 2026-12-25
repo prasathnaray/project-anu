@@ -1,0 +1,17 @@
+info:
+  name: 'PUT /api/v1/migration-review/courses/:courseId'
+  type: http
+  seq: 146
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/migration-review/courses/{{courseId}}'
+  body:
+    type: json
+    data: |-
+      {
+        "courseKind": "",
+        "institutionId": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

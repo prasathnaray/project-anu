@@ -1,0 +1,16 @@
+info:
+  name: POST /api/v1/start-ii-prac
+  type: http
+  seq: 201
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/start-ii-prac'
+  body:
+    type: json
+    data: |-
+      {
+        "resource_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

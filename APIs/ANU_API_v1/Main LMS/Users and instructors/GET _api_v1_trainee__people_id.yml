@@ -1,0 +1,14 @@
+info:
+  name: 'GET /api/v1/trainee/:people_id'
+  type: http
+  seq: 62
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/trainee/{{people_id}}'
+  params:
+    - name: isVr
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

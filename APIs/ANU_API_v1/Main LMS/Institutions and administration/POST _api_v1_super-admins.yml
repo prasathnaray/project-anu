@@ -1,0 +1,18 @@
+info:
+  name: POST /api/v1/super-admins
+  type: http
+  seq: 158
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/super-admins'
+  body:
+    type: json
+    data: |-
+      {
+        "user_contact_num": "",
+        "user_email": "",
+        "user_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

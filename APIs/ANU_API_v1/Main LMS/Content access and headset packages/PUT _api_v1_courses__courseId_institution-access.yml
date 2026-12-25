@@ -1,0 +1,17 @@
+info:
+  name: 'PUT /api/v1/courses/:courseId/institution-access'
+  type: http
+  seq: 140
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/courses/{{courseId}}/institution-access'
+  body:
+    type: json
+    data: |-
+      {
+        "institutionIds": "",
+        "mode": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

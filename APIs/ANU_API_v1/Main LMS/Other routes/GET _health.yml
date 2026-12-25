@@ -1,0 +1,7 @@
+info:
+  name: GET /health
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: '{{baseUrl}}/health'

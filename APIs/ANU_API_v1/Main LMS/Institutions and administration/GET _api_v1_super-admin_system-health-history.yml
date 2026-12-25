@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/super-admin/system-health-history
+  type: http
+  seq: 169
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/super-admin/system-health-history'
+  params:
+    - name: range
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/volume-placement
+  type: http
+  seq: 91
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/volume-placement'
+  body:
+    type: multipart-form
+    data:
+      - name: volume_id
+        type: text
+        value: ''
+      - name: placed_file
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

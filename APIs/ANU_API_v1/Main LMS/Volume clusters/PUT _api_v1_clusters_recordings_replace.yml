@@ -1,0 +1,52 @@
+info:
+  name: PUT /api/v1/clusters/recordings/replace
+  type: http
+  seq: 120
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/clusters/recordings/replace'
+  body:
+    type: multipart-form
+    data:
+      - name: cluster_id
+        type: text
+        value: ''
+      - name: recording_id
+        type: text
+        value: ''
+      - name: recording_name
+        type: text
+        value: ''
+      - name: recording_type
+        type: text
+        value: ''
+      - name: audio_file
+        type: file
+        value: []
+      - name: audio_files
+        type: file
+        value: []
+      - name: image_files
+        type: file
+        value: []
+      - name: images
+        type: file
+        value: []
+      - name: manifest
+        type: file
+        value: []
+      - name: manifest_file
+        type: file
+        value: []
+      - name: rec_files
+        type: file
+        value: []
+      - name: recording_file
+        type: file
+        value: []
+      - name: recording_files
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

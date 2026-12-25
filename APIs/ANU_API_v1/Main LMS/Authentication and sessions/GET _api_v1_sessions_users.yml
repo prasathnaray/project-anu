@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/sessions/users
+  type: http
+  seq: 10
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/sessions/users'
+  params:
+    - name: search
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,17 @@
+info:
+  name: GET /api/v1/batch-filter
+  type: http
+  seq: 242
+http:
+  method: GET
+  url: '{{medicaBaseUrl}}/api/v1/batch-filter'
+  params:
+    - name: batch_name
+      value: ''
+      type: query
+    - name: instructor_name
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

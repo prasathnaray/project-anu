@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/streaming/publisher-session/:sessionId'
+  type: http
+  seq: 18
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/streaming/publisher-session/{{sessionId}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

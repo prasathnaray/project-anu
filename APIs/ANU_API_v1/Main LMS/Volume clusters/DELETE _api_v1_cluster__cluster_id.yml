@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/cluster/:cluster_id'
+  type: http
+  seq: 133
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/cluster/{{cluster_id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

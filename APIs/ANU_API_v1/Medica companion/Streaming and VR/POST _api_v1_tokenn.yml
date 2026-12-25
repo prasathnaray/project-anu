@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/tokenn
+  type: http
+  seq: 231
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/tokenn'
+  body:
+    type: json
+    data: |-
+      {
+        "attributes": "",
+        "capabilities": "",
+        "duration": "",
+        "stageArn": "",
+        "userId": ""
+      }

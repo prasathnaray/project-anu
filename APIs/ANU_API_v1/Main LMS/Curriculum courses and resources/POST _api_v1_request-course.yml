@@ -1,0 +1,16 @@
+info:
+  name: POST /api/v1/request-course
+  type: http
+  seq: 47
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/request-course'
+  body:
+    type: json
+    data: |-
+      {
+        "course_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

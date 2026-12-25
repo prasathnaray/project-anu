@@ -1,0 +1,17 @@
+info:
+  name: GET /api/v1/get-resource-lmandrt
+  type: http
+  seq: 80
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/get-resource-lmandrt'
+  params:
+    - name: learning_module_id
+      value: ''
+      type: query
+    - name: r_type
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

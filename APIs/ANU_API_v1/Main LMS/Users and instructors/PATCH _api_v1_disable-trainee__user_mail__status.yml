@@ -1,0 +1,10 @@
+info:
+  name: 'PATCH /api/v1/disable-trainee/:user_mail/:status'
+  type: http
+  seq: 27
+http:
+  method: PATCH
+  url: '{{baseUrl}}/api/v1/disable-trainee/{{user_mail}}/{{status}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

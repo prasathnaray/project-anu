@@ -1,0 +1,20 @@
+info:
+  name: POST /api/v1/sv-upload/prepare
+  type: http
+  seq: 68
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sv-upload/prepare'
+  body:
+    type: json
+    data: |-
+      {
+        "animated_volume": "",
+        "field": "",
+        "filename": "",
+        "maternal_age": "",
+        "size": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

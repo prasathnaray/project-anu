@@ -1,0 +1,20 @@
+info:
+  name: POST /api/v1/challenges/submit
+  type: http
+  seq: 221
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/challenges/submit'
+  body:
+    type: json
+    data: |-
+      {
+        "choose_option": "",
+        "isCorrect": "",
+        "question_number": "",
+        "resource_id": "",
+        "session_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

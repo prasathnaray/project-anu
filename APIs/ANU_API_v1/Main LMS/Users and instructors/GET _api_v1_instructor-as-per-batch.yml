@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/instructor-as-per-batch
+  type: http
+  seq: 208
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/instructor-as-per-batch'
+  params:
+    - name: people_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

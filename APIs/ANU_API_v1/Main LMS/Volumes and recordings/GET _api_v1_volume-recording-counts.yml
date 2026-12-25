@@ -1,0 +1,10 @@
+info:
+  name: GET /api/v1/volume-recording-counts
+  type: http
+  seq: 187
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/volume-recording-counts'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

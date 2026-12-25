@@ -1,0 +1,10 @@
+info:
+  name: GET /api/v1/mr/workspace
+  type: http
+  seq: 149
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/mr/workspace'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

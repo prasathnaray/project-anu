@@ -1,0 +1,16 @@
+info:
+  name: POST /api/v1/resources-mId
+  type: http
+  seq: 56
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/resources-mId'
+  body:
+    type: json
+    data: |-
+      {
+        "module_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

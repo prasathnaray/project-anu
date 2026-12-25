@@ -1,0 +1,18 @@
+info:
+  name: POST /api/v1/submit-msob
+  type: http
+  seq: 207
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/submit-msob'
+  body:
+    type: json
+    data: |-
+      {
+        "resourceId": "",
+        "resourceType": "",
+        "sessionId": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

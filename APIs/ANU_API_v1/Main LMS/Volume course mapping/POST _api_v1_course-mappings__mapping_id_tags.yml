@@ -1,0 +1,17 @@
+info:
+  name: 'POST /api/v1/course-mappings/:mapping_id/tags'
+  type: http
+  seq: 98
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/course-mappings/{{mapping_id}}/tags'
+  body:
+    type: json
+    data: |-
+      {
+        "certificate_name": "",
+        "unit_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

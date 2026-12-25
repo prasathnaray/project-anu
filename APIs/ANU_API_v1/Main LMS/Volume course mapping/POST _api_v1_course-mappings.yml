@@ -1,0 +1,29 @@
+info:
+  name: POST /api/v1/course-mappings
+  type: http
+  seq: 95
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/course-mappings'
+  body:
+    type: json
+    data: |-
+      {
+        "anatomy_type": "",
+        "batch_id": "",
+        "cluster_id": "",
+        "course_name": "",
+        "course_options": "",
+        "course_type": "",
+        "description": "",
+        "doctor_name": "",
+        "module_name": "",
+        "shadow_recording_id": "",
+        "step_recording_id": "",
+        "student_ids": "",
+        "trimester": "",
+        "volume_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

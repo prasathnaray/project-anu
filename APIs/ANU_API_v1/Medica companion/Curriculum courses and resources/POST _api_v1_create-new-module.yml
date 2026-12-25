@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/create-new-module
+  type: http
+  seq: 261
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/create-new-module'
+  body:
+    type: json
+    data: |-
+      {
+        "chapter_id": "",
+        "module_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

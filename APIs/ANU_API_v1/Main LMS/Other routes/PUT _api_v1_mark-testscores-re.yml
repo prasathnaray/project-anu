@@ -1,0 +1,26 @@
+info:
+  name: PUT /api/v1/mark-testscores-re
+  type: http
+  seq: 82
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/mark-testscores-re'
+  params:
+    - name: diagnostic_interpretation
+      value: ''
+      type: query
+    - name: image_optimization
+      value: ''
+      type: query
+    - name: measurement
+      value: ''
+      type: query
+    - name: plane_identification
+      value: ''
+      type: query
+    - name: r_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

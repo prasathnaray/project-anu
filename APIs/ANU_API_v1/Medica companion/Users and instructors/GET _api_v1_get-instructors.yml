@@ -1,0 +1,17 @@
+info:
+  name: GET /api/v1/get-instructors
+  type: http
+  seq: 243
+http:
+  method: GET
+  url: '{{medicaBaseUrl}}/api/v1/get-instructors'
+  params:
+    - name: limit
+      value: ''
+      type: query
+    - name: page
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

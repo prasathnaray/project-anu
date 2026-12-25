@@ -1,0 +1,20 @@
+info:
+  name: 'PUT /api/v1/ufc-tests/:resourceId'
+  type: http
+  seq: 223
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/ufc-tests/{{resourceId}}'
+  body:
+    type: json
+    data: |-
+      {
+        "challenge_1_score": "",
+        "challenge_2_score": "",
+        "challenge_3_score": "",
+        "field": "",
+        "overall_score": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

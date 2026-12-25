@@ -1,0 +1,16 @@
+info:
+  name: POST /api/v1/mind-spark-question-assets
+  type: http
+  seq: 194
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/mind-spark-question-assets'
+  body:
+    type: multipart-form
+    data:
+      - name: image
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

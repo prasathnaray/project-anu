@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-30",
+  "generated": "2026-12-25",
   "endpoints": [
     {
       "service": "Main LMS",
@@ -7,7 +7,7 @@
       "endpoint": "/health",
       "auth": "No shared bearer middleware",
       "routeFile": "server/v1/app.js",
-      "routeLine": 129,
+      "routeLine": 130,
       "handlerExpression": "(req, res) => {\r\n    res.status(200).json({\r\n        status: 'Healthy',\r\n        code: 200\r\n    });\r\n}",
       "middleware": [],
       "body": [],
@@ -22,7 +22,7 @@
       "handlers": [
         {
           "file": "server/v1/app.js",
-          "line": 129
+          "line": 130
         }
       ]
     },
@@ -32,7 +32,7 @@
       "endpoint": "/test",
       "auth": "Bearer token",
       "routeFile": "server/v1/app.js",
-      "routeLine": 172,
+      "routeLine": 173,
       "handlerExpression": "(req, res) => {\r\n    const requester = req.user;\r\n    res.status(200).json({\r\n        status: 'Test Route',\r\n        code: 200,\r\n        user: req.user\r\n    });\r\n}",
       "middleware": [
         "Authenticate"
@@ -40,23 +40,20 @@
       "body": [],
       "query": [],
       "params": [],
-      "headers": [
-        "authorization"
-      ],
+      "headers": [],
       "files": [],
       "upload": [],
       "status": [
-        200,
-        401
+        200
       ],
       "handlers": [
         {
           "file": "server/v1/Auth/authenticate.js",
-          "line": 7
+          "line": 64
         },
         {
           "file": "server/v1/app.js",
-          "line": 172
+          "line": 173
         }
       ]
     },
@@ -217,7 +214,7 @@
       "endpoint": "/api/v1/sessions/validate",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/sessionRoute.js",
-      "routeLine": 13,
+      "routeLine": 14,
       "handlerExpression": "(req, res) => {\r\n  res.json({ valid: true, sid: req.user.sid, user_mail: req.user.user_mail });\r\n}",
       "middleware": [],
       "body": [],
@@ -230,7 +227,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/sessionRoute.js",
-          "line": 13
+          "line": 14
         }
       ]
     },
@@ -240,7 +237,7 @@
       "endpoint": "/api/v1/sessions/me",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/sessionRoute.js",
-      "routeLine": 37,
+      "routeLine": 38,
       "handlerExpression": "handler(async (req, res) => {\r\n  req.params.email = req.user.user_mail;\r\n  const target = await targetFor(req, res);\r\n  if (!target) return;\r\n  const result = await client.query(\r\n    `SELECT id, device, os, login_source, logged_in_at, last_seen_at,\r\n            expires_at, revoked_at,\r\n            CASE WHEN revoked_at IS NOT NULL THEN 'ended'\r\n                 WHEN expires_at <= now() THEN 'expired' ELSE 'active' END AS status\r\n     FROM public.user_sessions\r\n     WHERE user_email = $1 AND (revoked_at IS NULL AND expires_at > now()\r\n       OR logged_in_at > now() - interval '30 days')\r\n     ORDER BY CASE WHEN revoked_at IS NULL AND expires_at > now() THEN 0 ELSE 1 END,\r\n              logged_in_at DESC LIMIT 200`,\r\n    [target.user_email]\r\n  );\r\n  res.json({ user: target, currentSessionId: req.user.sid, sessions: result.rows });\r\n})",
       "middleware": [],
       "body": [],
@@ -258,7 +255,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/sessionRoute.js",
-          "line": 37
+          "line": 38
         }
       ]
     },
@@ -268,7 +265,7 @@
       "endpoint": "/api/v1/sessions/users",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/sessionRoute.js",
-      "routeLine": 56,
+      "routeLine": 57,
       "handlerExpression": "handler(async (req, res) => {\r\n  const role = Number(req.user.role);\r\n  if (![99, 101].includes(role)) return res.status(403).json({ message: 'Not permitted' });\r\n  const search = String(req.query.search || '').trim().slice(0, 100);\r\n  const escaped = search.replace(/[\\\\%_]/g, '\\\\$&');\r\n  const result = await client.query(\r\n    `SELECT user_email, user_name, user_role, centre_id FROM public.user_data\r\n     WHERE ($1::int = 99 OR centre_id = $2::uuid)\r\n       AND (user_email ILIKE $3 ESCAPE '\\\\' OR user_name ILIKE $3 ESCAPE '\\\\')\r\n     ORDER BY user_name, user_email LIMIT 50`,\r\n    [role, req.user.centre_id || null, `%${escaped}%`]\r\n  );\r\n  res.json({ users: result.rows });\r\n})",
       "middleware": [],
       "body": [],
@@ -285,7 +282,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/sessionRoute.js",
-          "line": 56
+          "line": 57
         }
       ]
     },
@@ -295,7 +292,7 @@
       "endpoint": "/api/v1/sessions/users/:email",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/sessionRoute.js",
-      "routeLine": 71,
+      "routeLine": 72,
       "handlerExpression": "handler(async (req, res) => {\r\n  const target = await targetFor(req, res);\r\n  if (!target) return;\r\n  const result = await client.query(\r\n    `SELECT id, device, os, login_source, logged_in_at, last_seen_at,\r\n            expires_at, revoked_at,\r\n            CASE WHEN revoked_at IS NOT NULL THEN 'ended'\r\n                 WHEN expires_at <= now() THEN 'expired' ELSE 'active' END AS status\r\n     FROM public.user_sessions\r\n     WHERE user_email = $1 AND (revoked_at IS NULL AND expires_at > now()\r\n       OR logged_in_at > now() - interval '30 days')\r\n     ORDER BY CASE WHEN revoked_at IS NULL AND expires_at > now() THEN 0 ELSE 1 END,\r\n              logged_in_at DESC LIMIT 200`,\r\n    [target.user_email]\r\n  );\r\n  res.json({ user: target, currentSessionId: req.user.sid, sessions: result.rows });\r\n})",
       "middleware": [],
       "body": [],
@@ -313,7 +310,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/sessionRoute.js",
-          "line": 71
+          "line": 72
         }
       ]
     },
@@ -323,7 +320,7 @@
       "endpoint": "/api/v1/sessions/users/:email/:id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/sessionRoute.js",
-      "routeLine": 89,
+      "routeLine": 90,
       "handlerExpression": "handler(async (req, res) => {\r\n  if (!isUuid(req.params.id)) return res.status(400).json({ message: 'Invalid session ID' });\r\n  const target = await targetFor(req, res);\r\n  if (!target) return;\r\n  const ended = await revokeSession(req.params.id, target.user_email);\r\n  if (!ended) return res.status(404).json({ message: 'Active session not found' });\r\n  const currentSessionEnded = req.user.sid === req.params.id;\r\n  if (currentSessionEnded) clearRefreshCookie(res);\r\n\r\n  broadcastSessionRevoked({ sessionId: req.params.id, userEmail: target.user_email });\r\n\r\n  res.json({ ended: true, currentSessionEnded });\r\n})",
       "middleware": [],
       "body": [],
@@ -343,7 +340,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/sessionRoute.js",
-          "line": 89
+          "line": 90
         }
       ]
     },
@@ -353,7 +350,7 @@
       "endpoint": "/api/v1/sessions/users/:email/logout-all",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/sessionRoute.js",
-      "routeLine": 103,
+      "routeLine": 104,
       "handlerExpression": "handler(async (req, res) => {\r\n  const target = await targetFor(req, res);\r\n  if (!target) return;\r\n  const ended = await revokeAllSessions(target.user_email);\r\n  const currentSessionEnded = req.user.user_mail === target.user_email;\r\n  if (currentSessionEnded) clearRefreshCookie(res);\r\n\r\n  broadcastSessionRevoked({ userEmail: target.user_email, all: true });\r\n\r\n  res.json({ ended, currentSessionEnded });\r\n})",
       "middleware": [],
       "body": [],
@@ -371,7 +368,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/sessionRoute.js",
-          "line": 103
+          "line": 104
         }
       ]
     },
@@ -381,8 +378,8 @@
       "endpoint": "/api/v1/sessions/logout",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/sessionRoute.js",
-      "routeLine": 115,
-      "handlerExpression": "handler(async (req, res) => {\r\n  await revokeSession(req.user.sid, req.user.user_mail);\r\n  clearRefreshCookie(res);\r\n  broadcastSessionRevoked({ sessionId: req.user.sid, userEmail: req.user.user_mail });\r\n  res.json({ ended: true, currentSessionEnded: true });\r\n})",
+      "routeLine": 116,
+      "handlerExpression": "handler(async (req, res) => {\r\n  await revokeSession(req.user.sid, req.user.user_mail);\r\n  const revokedVrIds = await revokeVrSessions(req.user.user_mail);\r\n  clearRefreshCookie(res);\r\n\r\n  // Broadcast revocation for current dashboard session\r\n  broadcastSessionRevoked({\r\n    sessionId: req.user.sid,\r\n    userEmail: req.user.user_mail,\r\n    revokedSessionIds: [req.user.sid, ...revokedVrIds]\r\n  });\r\n\r\n  // Broadcast VR-specific revocation so any connected VR headset/client terminates immediately\r\n  broadcastSessionRevoked({\r\n    userEmail: req.user.user_mail,\r\n    isVR: true,\r\n    allVr: true,\r\n    revokedSessionIds: revokedVrIds\r\n  });\r\n\r\n  if (revokedVrIds.length > 0) {\r\n    trackActivity({\r\n      userId: req.user.user_mail,\r\n      role: req.user.role,\r\n      action: 'VR_LOGOUT',\r\n      module: 'VR Modules',\r\n      status: 'SUCCESS',\r\n      metadata: {\r\n        isVR: true,\r\n        reason: 'Dashboard logout terminated VR session',\r\n        vrSessionsRevoked: revokedVrIds.length\r\n      }\r\n    }).catch(() => {});\r\n  }\r\n\r\n  res.json({ ended: true, currentSessionEnded: true, vrSessionsEnded: revokedVrIds.length });\r\n})",
       "middleware": [],
       "body": [],
       "query": [],
@@ -394,7 +391,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/sessionRoute.js",
-          "line": 115
+          "line": 116
         }
       ]
     },
@@ -691,7 +688,32 @@
       "handlers": [
         {
           "file": "server/v1/controller/profilecontroller.js",
-          "line": 3
+          "line": 4
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "PATCH",
+      "endpoint": "/api/v1/profile",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/profileRoute.js",
+      "routeLine": 6,
+      "handlerExpression": "updateProfileController",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/profilecontroller.js",
+          "line": 17
         }
       ]
     },
@@ -1865,16 +1887,146 @@
     {
       "service": "Main LMS",
       "method": "POST",
+      "endpoint": "/api/v1/volumes/:volume_id/enhance",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/svUploadRouter.js",
+      "routeLine": 28,
+      "handlerExpression": "startEnhancement",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [
+        "volume_id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        202,
+        400,
+        403,
+        502,
+        503
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/volumeEnhancement.js",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/volumes/:volume_id/enhancement/files",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/svUploadRouter.js",
+      "routeLine": 29,
+      "handlerExpression": "listEnhancedFiles",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [
+        "volume_id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200,
+        400,
+        403,
+        404,
+        409,
+        502
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/volumeEnhancement.js",
+          "line": 77
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/sv-upload/prepare",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/svUploadRouter.js",
+      "routeLine": 30,
+      "handlerExpression": "directUpload.prepare",
+      "middleware": [],
+      "body": [
+        "animated_volume",
+        "field",
+        "filename",
+        "maternal_age",
+        "size"
+      ],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        400,
+        403,
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/directVolumeUpload.js",
+          "line": 32
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/sv-upload/complete",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/svUploadRouter.js",
+      "routeLine": 31,
+      "handlerExpression": "directUpload.complete",
+      "middleware": [],
+      "body": [
+        "uploadToken"
+      ],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200,
+        400,
+        403,
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/directVolumeUpload.js",
+          "line": 60
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
       "endpoint": "/api/v1/sv-upload",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/svUploadRouter.js",
-      "routeLine": 26,
+      "routeLine": 32,
       "handlerExpression": "VolumeController",
       "middleware": [
         "upload.single('file')"
       ],
       "body": [
+        "animated_volume",
         "description",
+        "maternal_age",
+        "measurements",
+        "plane",
         "trimester",
         "volume_fetal_presentation",
         "volume_ga",
@@ -1899,11 +2051,11 @@
       "handlers": [
         {
           "file": "server/v1/routes/svUploadRouter.js",
-          "line": 26
+          "line": 32
         },
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 101
+          "line": 106
         }
       ]
     },
@@ -1913,11 +2065,12 @@
       "endpoint": "/api/v1/update-volume",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/svUploadRouter.js",
-      "routeLine": 27,
+      "routeLine": 33,
       "handlerExpression": "updateVolumeC",
       "middleware": [],
       "body": [
-        "description",
+        "animated_volume",
+        "maternal_age",
         "trimester",
         "volume_fetal_presentation",
         "volume_ga",
@@ -1932,13 +2085,14 @@
       "upload": [],
       "status": [
         200,
+        400,
         406,
         500
       ],
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 1127
+          "line": 1165
         }
       ]
     },
@@ -1964,7 +2118,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 172
+          "line": 189
         }
       ]
     },
@@ -1993,7 +2147,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 186
+          "line": 203
         }
       ]
     },
@@ -2283,7 +2437,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 203
+          "line": 220
         }
       ]
     },
@@ -2315,7 +2469,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 216
+          "line": 233
         }
       ]
     },
@@ -2346,7 +2500,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 239
+          "line": 265
         }
       ]
     },
@@ -2380,7 +2534,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 254
+          "line": 280
         }
       ]
     },
@@ -2418,7 +2572,7 @@
         },
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 304
+          "line": 339
         }
       ]
     },
@@ -2444,7 +2598,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 353
+          "line": 388
         }
       ]
     },
@@ -2475,7 +2629,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 475
+          "line": 513
         }
       ]
     },
@@ -2500,12 +2654,13 @@
       "upload": [],
       "status": [
         200,
+        400,
         500
       ],
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 454
+          "line": 489
         }
       ]
     },
@@ -2543,7 +2698,7 @@
         },
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 404
+          "line": 439
         }
       ]
     },
@@ -2553,7 +2708,7 @@
       "endpoint": "/api/v1/recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/volumeRecordingRoute.js",
-      "routeLine": 15,
+      "routeLine": 14,
       "handlerExpression": "getRecordingsController",
       "middleware": [],
       "body": [],
@@ -2572,7 +2727,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 1073
+          "line": 1111
         }
       ]
     },
@@ -2582,10 +2737,10 @@
       "endpoint": "/api/v1/uploadvolumerecording",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/volumeRecordingRoute.js",
-      "routeLine": 19,
+      "routeLine": 18,
       "handlerExpression": "volRecordingC",
       "middleware": [
-        "upload.fields([ { name: 'recording_file', maxCount: 20 }, { name: 'audio_file', maxCount: 20 }, { name: 'images', maxCount: 20 }, { name: 'manifest_file', maxCount: 1 } ])"
+        "upload.fields([ { name: 'recording_file', maxCount: 50 }, { name: 'audio_file', maxCount: 50 }, { name: 'images', maxCount: 50 }, { name: 'manifest_file', maxCount: 1 } ])"
       ],
       "body": [
         "recording_name",
@@ -2616,11 +2771,11 @@
       "handlers": [
         {
           "file": "server/v1/routes/volumeRecordingRoute.js",
-          "line": 20
+          "line": 19
         },
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 812
+          "line": 850
         }
       ]
     },
@@ -2652,7 +2807,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 1044
+          "line": 1082
         }
       ]
     },
@@ -2662,18 +2817,22 @@
       "endpoint": "/api/v1/course-mappings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/courseMappingRoute.js",
-      "routeLine": 10,
+      "routeLine": 11,
       "handlerExpression": "createCourseMappingController",
       "middleware": [],
       "body": [
         "anatomy_type",
+        "batch_id",
+        "cluster_id",
         "course_name",
+        "course_options",
         "course_type",
         "description",
         "doctor_name",
         "module_name",
         "shadow_recording_id",
         "step_recording_id",
+        "student_ids",
         "trimester",
         "volume_name"
       ],
@@ -2690,7 +2849,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/CourseMappingController.js",
-          "line": 19
+          "line": 20
         }
       ]
     },
@@ -2700,7 +2859,7 @@
       "endpoint": "/api/v1/course-mappings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/courseMappingRoute.js",
-      "routeLine": 11,
+      "routeLine": 12,
       "handlerExpression": "getCourseMappingsController",
       "middleware": [],
       "body": [],
@@ -2722,7 +2881,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/CourseMappingController.js",
-          "line": 100
+          "line": 122
         }
       ]
     },
@@ -2732,7 +2891,7 @@
       "endpoint": "/api/v1/course-mappings/with-recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/courseMappingRoute.js",
-      "routeLine": 12,
+      "routeLine": 13,
       "handlerExpression": "getCourseMappingsWithRecordingsController",
       "middleware": [],
       "body": [],
@@ -2754,7 +2913,97 @@
       "handlers": [
         {
           "file": "server/v1/controller/CourseMappingController.js",
-          "line": 125
+          "line": 147
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/course-mappings/:mapping_id/tags",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/courseMappingRoute.js",
+      "routeLine": 14,
+      "handlerExpression": "tagCustomCourseController",
+      "middleware": [],
+      "body": [
+        "certificate_name",
+        "unit_name"
+      ],
+      "query": [],
+      "params": [
+        "mapping_id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        400,
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/CourseMappingController.js",
+          "line": 173
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/clusters/:cluster_id/recordings/prepare",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/clusterRoute.js",
+      "routeLine": 23,
+      "handlerExpression": "directRecordingUpload.prepare",
+      "middleware": [],
+      "body": [
+        "files",
+        "recording_name",
+        "recording_type",
+        "volume_id"
+      ],
+      "query": [],
+      "params": [
+        "cluster_id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [],
+      "handlers": [
+        {
+          "file": "server/v1/controller/directRecordingUpload.js",
+          "line": 75
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/clusters/:cluster_id/recordings/complete",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/clusterRoute.js",
+      "routeLine": 24,
+      "handlerExpression": "directRecordingUpload.complete",
+      "middleware": [],
+      "body": [
+        "uploadToken"
+      ],
+      "query": [],
+      "params": [
+        "cluster_id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        400
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/directRecordingUpload.js",
+          "line": 95
         }
       ]
     },
@@ -2764,7 +3013,7 @@
       "endpoint": "/api/v1/clusters",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 27,
+      "routeLine": 34,
       "handlerExpression": "getClustersController",
       "middleware": [],
       "body": [],
@@ -2780,7 +3029,32 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 29
+          "line": 40
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/clusters/tutors",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/clusterRoute.js",
+      "routeLine": 35,
+      "handlerExpression": "getClusterTutorsController",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/clusterController.js",
+          "line": 184
         }
       ]
     },
@@ -2790,7 +3064,7 @@
       "endpoint": "/api/v1/get-clusters",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 28,
+      "routeLine": 36,
       "handlerExpression": "getClustersController",
       "middleware": [],
       "body": [],
@@ -2806,7 +3080,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 29
+          "line": 40
         }
       ]
     },
@@ -2816,7 +3090,7 @@
       "endpoint": "/api/v1/cluster",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 29,
+      "routeLine": 37,
       "handlerExpression": "getClustersController",
       "middleware": [],
       "body": [],
@@ -2832,7 +3106,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 29
+          "line": 40
         }
       ]
     },
@@ -2842,7 +3116,7 @@
       "endpoint": "/api/v1/clusters/recording-counts",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 32,
+      "routeLine": 40,
       "handlerExpression": "getClusterRecordingCountsController",
       "middleware": [],
       "body": [],
@@ -2862,7 +3136,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 99
+          "line": 110
         }
       ]
     },
@@ -2872,7 +3146,7 @@
       "endpoint": "/api/v1/cluster-recording-counts",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 33,
+      "routeLine": 41,
       "handlerExpression": "getClusterRecordingCountsController",
       "middleware": [],
       "body": [],
@@ -2892,7 +3166,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 99
+          "line": 110
         }
       ]
     },
@@ -2902,7 +3176,7 @@
       "endpoint": "/api/v1/clusters/recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 34,
+      "routeLine": 42,
       "handlerExpression": "getClusterRecordingsController",
       "middleware": [],
       "body": [],
@@ -2925,7 +3199,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 67
+          "line": 78
         }
       ]
     },
@@ -2935,7 +3209,7 @@
       "endpoint": "/api/v1/cluster-recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 35,
+      "routeLine": 43,
       "handlerExpression": "getClusterRecordingsController",
       "middleware": [],
       "body": [],
@@ -2958,7 +3232,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 67
+          "line": 78
         }
       ]
     },
@@ -2968,7 +3242,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 36,
+      "routeLine": 44,
       "handlerExpression": "getClusterRecordingsController",
       "middleware": [],
       "body": [],
@@ -2991,7 +3265,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 67
+          "line": 78
         }
       ]
     },
@@ -3001,7 +3275,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/shadow-recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 37,
+      "routeLine": 45,
       "handlerExpression": "(req, res) => {\r\n    req.query.recording_type = 'shadow';\r\n    return getClusterRecordingsController(req, res);\r\n}",
       "middleware": [],
       "body": [],
@@ -3024,7 +3298,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 37
+          "line": 45
         }
       ]
     },
@@ -3034,7 +3308,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/step-recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 41,
+      "routeLine": 49,
       "handlerExpression": "(req, res) => {\r\n    req.query.recording_type = 'step';\r\n    return getClusterRecordingsController(req, res);\r\n}",
       "middleware": [],
       "body": [],
@@ -3057,7 +3331,7 @@
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 41
+          "line": 49
         }
       ]
     },
@@ -3067,7 +3341,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/recording-counts",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 45,
+      "routeLine": 53,
       "handlerExpression": "getClusterRecordingCountsController",
       "middleware": [],
       "body": [],
@@ -3087,7 +3361,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 99
+          "line": 110
         }
       ]
     },
@@ -3097,7 +3371,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/recordings/:recording_id/download",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 46,
+      "routeLine": 54,
       "handlerExpression": "getClusterRecordingDownloadController",
       "middleware": [],
       "body": [],
@@ -3121,7 +3395,35 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 119
+          "line": 130
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/clusters/:cluster_id/volumes/:volume_id/transform",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/clusterRoute.js",
+      "routeLine": 55,
+      "handlerExpression": "transformClusterVolumeController",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [
+        "cluster_id",
+        "volume_id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/clusterController.js",
+          "line": 193
         }
       ]
     },
@@ -3131,7 +3433,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/recordings",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 61,
+      "routeLine": 70,
       "handlerExpression": "uploadClusterRecordingController",
       "middleware": [
         "recordingUploadFields"
@@ -3167,17 +3469,18 @@
       "status": [
         200,
         400,
+        403,
         404,
         500
       ],
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 48
+          "line": 57
         },
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 188
+          "line": 223
         }
       ]
     },
@@ -3187,7 +3490,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/recordings/:recording_id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 67,
+      "routeLine": 76,
       "handlerExpression": "replaceClusterRecordingController",
       "middleware": [
         "recordingUploadFields"
@@ -3236,11 +3539,11 @@
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 48
+          "line": 57
         },
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 225
+          "line": 261
         }
       ]
     },
@@ -3250,7 +3553,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/recordings/replace",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 72,
+      "routeLine": 81,
       "handlerExpression": "replaceClusterRecordingController",
       "middleware": [
         "recordingUploadFields"
@@ -3299,11 +3602,11 @@
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 48
+          "line": 57
         },
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 225
+          "line": 261
         }
       ]
     },
@@ -3313,7 +3616,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id/recordings/replace",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 77,
+      "routeLine": 86,
       "handlerExpression": "replaceClusterRecordingController",
       "middleware": [
         "recordingUploadFields"
@@ -3362,11 +3665,11 @@
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 48
+          "line": 57
         },
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 225
+          "line": 261
         }
       ]
     },
@@ -3376,7 +3679,7 @@
       "endpoint": "/api/v1/clusters/recordings/replace",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 82,
+      "routeLine": 91,
       "handlerExpression": "replaceClusterRecordingController",
       "middleware": [
         "recordingUploadFields"
@@ -3425,11 +3728,11 @@
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 48
+          "line": 57
         },
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 225
+          "line": 261
         }
       ]
     },
@@ -3439,7 +3742,7 @@
       "endpoint": "/api/v1/clusters/recordings/replace",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 87,
+      "routeLine": 96,
       "handlerExpression": "replaceClusterRecordingController",
       "middleware": [
         "recordingUploadFields"
@@ -3488,11 +3791,88 @@
       "handlers": [
         {
           "file": "server/v1/routes/clusterRoute.js",
-          "line": 48
+          "line": 57
         },
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 225
+          "line": 261
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/admin/notifications",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/clusterRoute.js",
+      "routeLine": 102,
+      "handlerExpression": "getAdminNotificationsController",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/clusterController.js",
+          "line": 469
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "PATCH",
+      "endpoint": "/api/v1/admin/notifications/read-all",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/clusterRoute.js",
+      "routeLine": 103,
+      "handlerExpression": "markAllAdminNotificationsReadController",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/clusterController.js",
+          "line": 491
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "PATCH",
+      "endpoint": "/api/v1/admin/notifications/:notification_id/read",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/clusterRoute.js",
+      "routeLine": 104,
+      "handlerExpression": "markAdminNotificationReadController",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [
+        "notification_id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/clusterController.js",
+          "line": 481
         }
       ]
     },
@@ -3502,7 +3882,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 93,
+      "routeLine": 107,
       "handlerExpression": "getClusterByIdController",
       "middleware": [],
       "body": [],
@@ -3520,7 +3900,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 48
+          "line": 59
         }
       ]
     },
@@ -3530,7 +3910,7 @@
       "endpoint": "/api/v1/cluster/:cluster_id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 94,
+      "routeLine": 108,
       "handlerExpression": "getClusterByIdController",
       "middleware": [],
       "body": [],
@@ -3548,7 +3928,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 48
+          "line": 59
         }
       ]
     },
@@ -3558,14 +3938,17 @@
       "endpoint": "/api/v1/clusters",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 95,
+      "routeLine": 109,
       "handlerExpression": "createClusterController",
       "middleware": [],
       "body": [
         "cluster_id",
         "cluster_name",
         "fetal_presentation",
+        "measurements",
+        "planes",
         "selected_volume_ids",
+        "tutor_emails",
         "volume_id",
         "volume_ids"
       ],
@@ -3580,7 +3963,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 155
+          "line": 174
         }
       ]
     },
@@ -3590,14 +3973,17 @@
       "endpoint": "/api/v1/cluster",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 96,
+      "routeLine": 110,
       "handlerExpression": "createClusterController",
       "middleware": [],
       "body": [
         "cluster_id",
         "cluster_name",
         "fetal_presentation",
+        "measurements",
+        "planes",
         "selected_volume_ids",
+        "tutor_emails",
         "volume_id",
         "volume_ids"
       ],
@@ -3612,7 +3998,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 155
+          "line": 174
         }
       ]
     },
@@ -3622,14 +4008,17 @@
       "endpoint": "/api/v1/create-cluster",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 97,
+      "routeLine": 111,
       "handlerExpression": "createClusterController",
       "middleware": [],
       "body": [
         "cluster_id",
         "cluster_name",
         "fetal_presentation",
+        "measurements",
+        "planes",
         "selected_volume_ids",
+        "tutor_emails",
         "volume_id",
         "volume_ids"
       ],
@@ -3644,7 +4033,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 155
+          "line": 174
         }
       ]
     },
@@ -3654,14 +4043,17 @@
       "endpoint": "/api/v1/add-cluster",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 98,
+      "routeLine": 112,
       "handlerExpression": "createClusterController",
       "middleware": [],
       "body": [
         "cluster_id",
         "cluster_name",
         "fetal_presentation",
+        "measurements",
+        "planes",
         "selected_volume_ids",
+        "tutor_emails",
         "volume_id",
         "volume_ids"
       ],
@@ -3676,7 +4068,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 155
+          "line": 174
         }
       ]
     },
@@ -3686,13 +4078,16 @@
       "endpoint": "/api/v1/clusters/:cluster_id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 99,
+      "routeLine": 113,
       "handlerExpression": "updateClusterController",
       "middleware": [],
       "body": [
         "cluster_name",
         "fetal_presentation",
+        "measurements",
+        "planes",
         "selected_volume_ids",
+        "tutor_emails",
         "volume_id",
         "volume_ids"
       ],
@@ -3709,7 +4104,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 165
+          "line": 203
         }
       ]
     },
@@ -3719,13 +4114,16 @@
       "endpoint": "/api/v1/cluster/:cluster_id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 100,
+      "routeLine": 114,
       "handlerExpression": "updateClusterController",
       "middleware": [],
       "body": [
         "cluster_name",
         "fetal_presentation",
+        "measurements",
+        "planes",
         "selected_volume_ids",
+        "tutor_emails",
         "volume_id",
         "volume_ids"
       ],
@@ -3742,7 +4140,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 165
+          "line": 203
         }
       ]
     },
@@ -3752,7 +4150,7 @@
       "endpoint": "/api/v1/clusters/:cluster_id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 101,
+      "routeLine": 115,
       "handlerExpression": "deleteClusterController",
       "middleware": [],
       "body": [],
@@ -3769,7 +4167,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 175
+          "line": 213
         }
       ]
     },
@@ -3779,7 +4177,7 @@
       "endpoint": "/api/v1/cluster/:cluster_id",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/clusterRoute.js",
-      "routeLine": 102,
+      "routeLine": 116,
       "handlerExpression": "deleteClusterController",
       "middleware": [],
       "body": [],
@@ -3796,7 +4194,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/clusterController.js",
-          "line": 175
+          "line": 213
         }
       ]
     },
@@ -4440,7 +4838,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 9
+          "line": 10
         }
       ]
     },
@@ -4469,7 +4867,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 17
+          "line": 18
         }
       ]
     },
@@ -4494,7 +4892,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 35
+          "line": 36
         }
       ]
     },
@@ -4519,7 +4917,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 35
+          "line": 36
         }
       ]
     },
@@ -4544,7 +4942,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 61
+          "line": 62
         }
       ]
     },
@@ -4569,7 +4967,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 61
+          "line": 62
         }
       ]
     },
@@ -4594,7 +4992,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 75
+          "line": 76
         }
       ]
     },
@@ -4619,7 +5017,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 75
+          "line": 76
         }
       ]
     },
@@ -4650,7 +5048,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 100
+          "line": 101
         }
       ]
     },
@@ -4681,7 +5079,375 @@
       "handlers": [
         {
           "file": "server/v1/controller/superAdminController.js",
-          "line": 100
+          "line": 101
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/super-admin/system-health",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 20,
+      "handlerExpression": "controller.getSystemHealth",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 116
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/superadmin/system-health",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 21,
+      "handlerExpression": "controller.getSystemHealth",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 116
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/super-admin/system-health-history",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 24,
+      "handlerExpression": "controller.getSystemHealthHistory",
+      "middleware": [],
+      "body": [],
+      "query": [
+        "range"
+      ],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 161
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/superadmin/system-health-history",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 25,
+      "handlerExpression": "controller.getSystemHealthHistory",
+      "middleware": [],
+      "body": [],
+      "query": [
+        "range"
+      ],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 161
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/super-admin/security-alerts",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 28,
+      "handlerExpression": "controller.getSecurityAlerts",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 171
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/superadmin/security-alerts",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 29,
+      "handlerExpression": "controller.getSecurityAlerts",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 171
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/super-admin/security-alerts/:id/action",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 30,
+      "handlerExpression": "controller.handleSecurityAlertAction",
+      "middleware": [],
+      "body": [
+        "action",
+        "notes"
+      ],
+      "query": [],
+      "params": [
+        "id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 180
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "POST",
+      "endpoint": "/api/v1/superadmin/security-alerts/:id/action",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 31,
+      "handlerExpression": "controller.handleSecurityAlertAction",
+      "middleware": [],
+      "body": [
+        "action",
+        "notes"
+      ],
+      "query": [],
+      "params": [
+        "id"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 180
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/super-admin/institution-rankings",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 34,
+      "handlerExpression": "controller.getInstitutionRankings",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 191
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/superadmin/institution-rankings",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 35,
+      "handlerExpression": "controller.getInstitutionRankings",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 191
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/super-admin/system-maintenance",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 38,
+      "handlerExpression": "controller.getSystemMaintenance",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 200
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/superadmin/system-maintenance",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 39,
+      "handlerExpression": "controller.getSystemMaintenance",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 200
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/super-admin/export-report",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 42,
+      "handlerExpression": "controller.exportReport",
+      "middleware": [],
+      "body": [],
+      "query": [
+        "format"
+      ],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 209
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/superadmin/export-report",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/superAdminRoute.js",
+      "routeLine": 43,
+      "handlerExpression": "controller.exportReport",
+      "middleware": [],
+      "body": [],
+      "query": [
+        "format"
+      ],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/superAdminController.js",
+          "line": 209
         }
       ]
     },
@@ -4848,7 +5614,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 1059
+          "line": 1097
         }
       ]
     },
@@ -4874,7 +5640,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 1096
+          "line": 1134
         }
       ]
     },
@@ -4900,7 +5666,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 1096
+          "line": 1134
         }
       ]
     },
@@ -4928,7 +5694,7 @@
       "handlers": [
         {
           "file": "server/v1/controller/volumeController.js",
-          "line": 1113
+          "line": 1151
         }
       ]
     },
@@ -4969,6 +5735,41 @@
         {
           "file": "server/v1/controller/scancentersController.js",
           "line": 5
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "PUT",
+      "endpoint": "/api/v1/update-scan-center",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/createScanCentersRoute.js",
+      "routeLine": 6,
+      "handlerExpression": "updateScanCenterC",
+      "middleware": [],
+      "body": [
+        "admin_user_email",
+        "center_address",
+        "center_email",
+        "center_id",
+        "center_name",
+        "center_phone",
+        "status"
+      ],
+      "query": [],
+      "params": [],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200,
+        401,
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/scancentersController.js",
+          "line": 104
         }
       ]
     },
@@ -5526,9 +6327,11 @@
       "endpoint": "/api/v1/submit-msob",
       "auth": "Bearer token",
       "routeFile": "server/v1/routes/lrobRoute.js",
-      "routeLine": 14,
+      "routeLine": 16,
       "handlerExpression": "irobsubmit",
-      "middleware": [],
+      "middleware": [
+        "upload.any()"
+      ],
       "body": [
         "resourceId",
         "resourceType",
@@ -5546,8 +6349,12 @@
       ],
       "handlers": [
         {
+          "file": "server/v1/routes/lrobRoute.js",
+          "line": 16
+        },
+        {
           "file": "server/v1/controller/irobController.js",
-          "line": 56
+          "line": 92
         }
       ]
     },
@@ -5570,7 +6377,6 @@
       "upload": [],
       "status": [
         200,
-        400,
         500
       ],
       "handlers": [
@@ -5980,6 +6786,72 @@
         {
           "file": "server/v1/controller/challengeController.js",
           "line": 74
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "PUT",
+      "endpoint": "/api/v1/ufc-tests/:resourceId",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/ufcTestRoute.js",
+      "routeLine": 5,
+      "handlerExpression": "saveUfcTest",
+      "middleware": [],
+      "body": [
+        "challenge_1_score",
+        "challenge_2_score",
+        "challenge_3_score",
+        "field",
+        "overall_score"
+      ],
+      "query": [],
+      "params": [
+        "resourceId"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200,
+        400,
+        404,
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/ufcTestController.js",
+          "line": 14
+        }
+      ]
+    },
+    {
+      "service": "Main LMS",
+      "method": "GET",
+      "endpoint": "/api/v1/ufc-tests/:resourceId",
+      "auth": "Bearer token",
+      "routeFile": "server/v1/routes/ufcTestRoute.js",
+      "routeLine": 6,
+      "handlerExpression": "getUfcTest",
+      "middleware": [],
+      "body": [],
+      "query": [],
+      "params": [
+        "resourceId"
+      ],
+      "headers": [],
+      "files": [],
+      "upload": [],
+      "status": [
+        200,
+        400,
+        404,
+        500
+      ],
+      "handlers": [
+        {
+          "file": "server/v1/controller/ufcTestController.js",
+          "line": 30
         }
       ]
     },
@@ -7419,6 +8291,20 @@
       "method": "GET",
       "relativeRoute": "/",
       "line": 6
+    },
+    {
+      "service": "Main LMS",
+      "file": "server/v1/routes/singleRecordingUpload.js",
+      "method": "POST",
+      "relativeRoute": "/recordings/new-upload",
+      "line": 88
+    },
+    {
+      "service": "Main LMS",
+      "file": "server/v1/routes/singleRecordingUpload.js",
+      "method": "POST",
+      "relativeRoute": "/clusters/:cluster_id/recordings",
+      "line": 90
     }
   ]
 }

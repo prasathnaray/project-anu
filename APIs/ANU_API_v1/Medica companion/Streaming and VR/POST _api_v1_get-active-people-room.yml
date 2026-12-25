@@ -1,0 +1,13 @@
+info:
+  name: POST /api/v1/get-active-people-room
+  type: http
+  seq: 232
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/get-active-people-room'
+  body:
+    type: json
+    data: |-
+      {
+        "roomId": ""
+      }
