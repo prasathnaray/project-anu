@@ -1,0 +1,10 @@
+info:
+  name: POST /api/v1/sessions/logout
+  type: http
+  seq: 14
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/sessions/logout'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,14 @@
+info:
+  name: POST /api/v1/login
+  type: http
+  seq: 226
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/login'
+  body:
+    type: json
+    data: |-
+      {
+        "user_mail": "",
+        "user_password": ""
+      }

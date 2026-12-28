@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/mind-spark-questions/:question_id'
+  type: http
+  seq: 198
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/mind-spark-questions/{{question_id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

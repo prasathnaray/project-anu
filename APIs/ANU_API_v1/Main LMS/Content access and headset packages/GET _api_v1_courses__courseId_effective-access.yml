@@ -1,0 +1,14 @@
+info:
+  name: 'GET /api/v1/courses/:courseId/effective-access'
+  type: http
+  seq: 143
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/courses/{{courseId}}/effective-access'
+  params:
+    - name: institutionId
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

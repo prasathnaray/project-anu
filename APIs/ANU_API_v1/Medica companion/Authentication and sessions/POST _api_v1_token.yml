@@ -1,0 +1,13 @@
+info:
+  name: POST /api/v1/token
+  type: http
+  seq: 228
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/token'
+  body:
+    type: json
+    data: |-
+      {
+        "token": ""
+      }

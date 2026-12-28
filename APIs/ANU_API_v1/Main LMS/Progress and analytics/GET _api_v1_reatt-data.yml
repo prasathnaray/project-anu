@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/reatt-data
+  type: http
+  seq: 219
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/reatt-data'
+  params:
+    - name: field
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

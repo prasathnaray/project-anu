@@ -101,6 +101,6 @@ for(const mount of app.mounts){
 const dir=path.join(path.dirname(app.file),'routes');
 for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.js'))){const file=path.join(dir,f);if(mounted.has(file))continue;const rm=moduleInfo(file);for(const r of rm?.routes||[])unused.push({service,file:path.relative(root,file).replace(/\\/g,'/'),method:r.method,relativeRoute:r.route,line:r.line});}
 }
-const result={generated:'2026-10-30',endpoints,unmounted:unused};
+const result={generated:new Date().toISOString().slice(0,10),endpoints,unmounted:unused};
 fs.writeFileSync(path.join(__dirname,'ANU_API_INVENTORY.json'),JSON.stringify(result,null,2));
 console.log(JSON.stringify({byService:Object.fromEntries(services.map(([s])=>[s,endpoints.filter(e=>e.service===s).length])),unmounted:unused.length,unresolved:endpoints.filter(e=>!e.handlers.length).map(e=>e.endpoint)}));

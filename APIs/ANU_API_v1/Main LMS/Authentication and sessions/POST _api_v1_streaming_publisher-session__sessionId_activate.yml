@@ -1,0 +1,10 @@
+info:
+  name: 'POST /api/v1/streaming/publisher-session/:sessionId/activate'
+  type: http
+  seq: 17
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/streaming/publisher-session/{{sessionId}}/activate'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

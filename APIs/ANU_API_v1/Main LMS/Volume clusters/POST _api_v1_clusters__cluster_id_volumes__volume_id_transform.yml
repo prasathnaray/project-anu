@@ -1,0 +1,10 @@
+info:
+  name: 'POST /api/v1/clusters/:cluster_id/volumes/:volume_id/transform'
+  type: http
+  seq: 114
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/clusters/{{cluster_id}}/volumes/{{volume_id}}/transform'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

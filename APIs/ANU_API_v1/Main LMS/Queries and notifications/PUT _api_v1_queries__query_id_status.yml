@@ -1,0 +1,16 @@
+info:
+  name: 'PUT /api/v1/queries/:query_id/status'
+  type: http
+  seq: 212
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/queries/{{query_id}}/status'
+  body:
+    type: json
+    data: |-
+      {
+        "status": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

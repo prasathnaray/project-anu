@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/create-module
+  type: http
+  seq: 48
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/create-module'
+  body:
+    type: json
+    data: |-
+      {
+        "chapter_name": "",
+        "course_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

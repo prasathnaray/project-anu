@@ -1,0 +1,46 @@
+info:
+  name: POST /api/v1/create-trainee
+  type: http
+  seq: 246
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/create-trainee'
+  body:
+    type: multipart-form
+    data:
+      - name: description
+        type: text
+        value: ''
+      - name: status
+        type: text
+        value: ''
+      - name: user_batch
+        type: text
+        value: ''
+      - name: user_contact_num
+        type: text
+        value: ''
+      - name: user_dob
+        type: text
+        value: ''
+      - name: user_email
+        type: text
+        value: ''
+      - name: user_gender
+        type: text
+        value: ''
+      - name: user_name
+        type: text
+        value: ''
+      - name: user_password
+        type: text
+        value: ''
+      - name: user_role
+        type: text
+        value: ''
+      - name: file
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

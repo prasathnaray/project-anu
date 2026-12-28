@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/create-learning-module
+  type: http
+  seq: 76
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/create-learning-module'
+  body:
+    type: json
+    data: |-
+      {
+        "certificate_id": "",
+        "course_name": "",
+        "module_name": "",
+        "unit_name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

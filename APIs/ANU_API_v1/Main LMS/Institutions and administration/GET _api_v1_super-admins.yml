@@ -1,0 +1,10 @@
+info:
+  name: GET /api/v1/super-admins
+  type: http
+  seq: 157
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/super-admins'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

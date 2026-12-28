@@ -1,0 +1,17 @@
+info:
+  name: GET /api/v1/resource-completion
+  type: http
+  seq: 52
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/resource-completion'
+  params:
+    - name: is_completed
+      value: ''
+      type: query
+    - name: r_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

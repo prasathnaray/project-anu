@@ -1,0 +1,10 @@
+info:
+  name: 'POST /api/v1/courses/:courseId/draft'
+  type: http
+  seq: 139
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/courses/{{courseId}}/draft'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

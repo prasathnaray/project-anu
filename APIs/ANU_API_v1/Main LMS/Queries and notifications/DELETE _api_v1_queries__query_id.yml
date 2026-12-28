@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/queries/:query_id'
+  type: http
+  seq: 213
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/queries/{{query_id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

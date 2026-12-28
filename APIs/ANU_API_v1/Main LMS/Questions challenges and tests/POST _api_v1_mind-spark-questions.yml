@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/mind-spark-questions
+  type: http
+  seq: 193
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/mind-spark-questions'
+  body:
+    type: json
+    data: |-
+      {
+        "mindsparkNo": "",
+        "mindspark_no": "",
+        "questions": "",
+        "resource_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

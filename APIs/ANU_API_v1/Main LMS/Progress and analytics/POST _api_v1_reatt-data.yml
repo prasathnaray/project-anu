@@ -1,0 +1,22 @@
+info:
+  name: POST /api/v1/reatt-data
+  type: http
+  seq: 218
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/reatt-data'
+  body:
+    type: json
+    data: |-
+      {
+        "certificate_id": "",
+        "course_id": "",
+        "max_reattempt_count": "",
+        "resource_id": "",
+        "resource_type": "",
+        "unit_name": "",
+        "uploaded_by": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

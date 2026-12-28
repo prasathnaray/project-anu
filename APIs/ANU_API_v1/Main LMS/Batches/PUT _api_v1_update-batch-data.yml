@@ -1,0 +1,19 @@
+info:
+  name: PUT /api/v1/update-batch-data
+  type: http
+  seq: 78
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/update-batch-data'
+  body:
+    type: json
+    data: |-
+      {
+        "batch_id": "",
+        "new_batch_name": "",
+        "new_end_date": "",
+        "new_start_date": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

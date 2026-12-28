@@ -1,0 +1,7 @@
+info:
+  name: GET /api/v1/ivs-ind
+  type: http
+  seq: 229
+http:
+  method: GET
+  url: '{{medicaBaseUrl}}/api/v1/ivs-ind'

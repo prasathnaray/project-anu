@@ -1,0 +1,10 @@
+info:
+  name: POST /api/v1/tokenn
+  type: http
+  seq: 16
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/tokenn'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

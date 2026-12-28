@@ -1,0 +1,10 @@
+info:
+  name: 'PATCH /api/v1/approve-volume/:status_approval/:volume_id'
+  type: http
+  seq: 73
+http:
+  method: PATCH
+  url: '{{baseUrl}}/api/v1/approve-volume/{{status_approval}}/{{volume_id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,17 @@
+info:
+  name: GET /api/v1/get-batches
+  type: http
+  seq: 29
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/get-batches'
+  params:
+    - name: limit
+      value: ''
+      type: query
+    - name: page
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

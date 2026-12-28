@@ -1,0 +1,17 @@
+info:
+  name: 'GET /api/v1/clusters/:cluster_id/recordings/:recording_id/download'
+  type: http
+  seq: 113
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/clusters/{{cluster_id}}/recordings/{{recording_id}}/download'
+  params:
+    - name: file
+      value: ''
+      type: query
+    - name: index
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

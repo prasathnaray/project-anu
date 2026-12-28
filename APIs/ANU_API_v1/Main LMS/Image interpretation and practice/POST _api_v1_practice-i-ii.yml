@@ -1,0 +1,19 @@
+info:
+  name: POST /api/v1/practice-i-ii
+  type: http
+  seq: 204
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/practice-i-ii'
+  body:
+    type: json
+    data: |-
+      {
+        "practice_id": "",
+        "practice_number": "",
+        "practiceresults": "",
+        "resource_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

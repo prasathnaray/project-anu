@@ -1,0 +1,17 @@
+info:
+  name: 'POST /api/v1/superadmin/security-alerts/:id/action'
+  type: http
+  seq: 174
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/superadmin/security-alerts/{{id}}/action'
+  body:
+    type: json
+    data: |-
+      {
+        "action": "",
+        "notes": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

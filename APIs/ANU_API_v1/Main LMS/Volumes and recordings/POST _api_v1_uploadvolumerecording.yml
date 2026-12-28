@@ -1,0 +1,34 @@
+info:
+  name: POST /api/v1/uploadvolumerecording
+  type: http
+  seq: 93
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/uploadvolumerecording'
+  body:
+    type: multipart-form
+    data:
+      - name: recording_name
+        type: text
+        value: ''
+      - name: recording_type
+        type: text
+        value: ''
+      - name: volume_id
+        type: text
+        value: ''
+      - name: audio_file
+        type: file
+        value: []
+      - name: images
+        type: file
+        value: []
+      - name: manifest_file
+        type: file
+        value: []
+      - name: recording_file
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

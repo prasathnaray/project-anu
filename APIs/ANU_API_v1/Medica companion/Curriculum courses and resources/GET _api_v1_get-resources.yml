@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/get-resources
+  type: http
+  seq: 266
+http:
+  method: GET
+  url: '{{medicaBaseUrl}}/api/v1/get-resources'
+  params:
+    - name: module_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

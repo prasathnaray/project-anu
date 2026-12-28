@@ -1,0 +1,10 @@
+info:
+  name: 'POST /api/v1/courses/:courseId/archive'
+  type: http
+  seq: 138
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/courses/{{courseId}}/archive'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/tag-course
+  type: http
+  seq: 256
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/tag-course'
+  body:
+    type: json
+    data: |-
+      {
+        "course_id": "",
+        "user_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,10 @@
+info:
+  name: POST /api/v1/streaming/self-viewer-session
+  type: http
+  seq: 19
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/streaming/self-viewer-session'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

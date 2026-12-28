@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/tl-delete/:targeted_learning_id'
+  type: http
+  seq: 60
+http:
+  method: DELETE
+  url: '{{baseUrl}}/api/v1/tl-delete/{{targeted_learning_id}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

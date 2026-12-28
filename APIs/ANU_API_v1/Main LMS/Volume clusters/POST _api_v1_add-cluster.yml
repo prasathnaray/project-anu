@@ -1,0 +1,24 @@
+info:
+  name: POST /api/v1/add-cluster
+  type: http
+  seq: 129
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/add-cluster'
+  body:
+    type: json
+    data: |-
+      {
+        "cluster_id": "",
+        "cluster_name": "",
+        "fetal_presentation": "",
+        "measurements": "",
+        "planes": "",
+        "selected_volume_ids": "",
+        "tutor_emails": "",
+        "volume_id": "",
+        "volume_ids": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

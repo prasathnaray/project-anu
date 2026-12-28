@@ -1,0 +1,20 @@
+info:
+  name: POST /api/v1/mark-testscores
+  type: http
+  seq: 79
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/mark-testscores'
+  body:
+    type: json
+    data: |-
+      {
+        "diagnostic_interpretation": "",
+        "image_optimization": "",
+        "measurement": "",
+        "plane_identification": "",
+        "r_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,14 @@
+info:
+  name: GET /api/v1/get-module
+  type: http
+  seq: 260
+http:
+  method: GET
+  url: '{{medicaBaseUrl}}/api/v1/get-module'
+  params:
+    - name: chapter_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

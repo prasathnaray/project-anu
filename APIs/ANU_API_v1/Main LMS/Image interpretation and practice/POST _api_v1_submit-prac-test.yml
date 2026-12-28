@@ -1,0 +1,52 @@
+info:
+  name: POST /api/v1/submit-prac-test
+  type: http
+  seq: 205
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/submit-prac-test'
+  body:
+    type: multipart-form
+    data:
+      - name: payload
+        type: text
+        value: ''
+      - name: resource_id
+        type: text
+        value: ''
+      - name: sessionNumber
+        type: text
+        value: ''
+      - name: sessionType
+        type: text
+        value: ''
+      - name: session_id
+        type: text
+        value: ''
+      - name: expertImage_1
+        type: file
+        value: []
+      - name: expertImage_2
+        type: file
+        value: []
+      - name: expertImages_1
+        type: file
+        value: []
+      - name: expertImages_2
+        type: file
+        value: []
+      - name: userImage_1
+        type: file
+        value: []
+      - name: userImage_2
+        type: file
+        value: []
+      - name: userImages_1
+        type: file
+        value: []
+      - name: userImages_2
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

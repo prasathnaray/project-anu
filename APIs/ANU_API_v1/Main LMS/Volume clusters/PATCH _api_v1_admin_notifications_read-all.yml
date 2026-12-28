@@ -1,0 +1,10 @@
+info:
+  name: PATCH /api/v1/admin/notifications/read-all
+  type: http
+  seq: 122
+http:
+  method: PATCH
+  url: '{{baseUrl}}/api/v1/admin/notifications/read-all'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

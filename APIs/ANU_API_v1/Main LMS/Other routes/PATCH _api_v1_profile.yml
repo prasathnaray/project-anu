@@ -1,0 +1,10 @@
+info:
+  name: PATCH /api/v1/profile
+  type: http
+  seq: 25
+http:
+  method: PATCH
+  url: '{{baseUrl}}/api/v1/profile'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

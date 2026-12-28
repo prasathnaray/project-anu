@@ -1,0 +1,20 @@
+info:
+  name: POST /api/v1/institutions
+  type: http
+  seq: 155
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/institutions'
+  body:
+    type: json
+    data: |-
+      {
+        "center_address": "",
+        "center_email": "",
+        "center_name": "",
+        "center_phone": "",
+        "status": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

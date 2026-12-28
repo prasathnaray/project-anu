@@ -1,0 +1,55 @@
+info:
+  name: POST /api/v1/submit-ii
+  type: http
+  seq: 200
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/submit-ii'
+  body:
+    type: multipart-form
+    data:
+      - name: caliperPlacementInterpretation
+        type: text
+        value: ''
+      - name: correctLabelCount
+        type: text
+        value: ''
+      - name: interpretation
+        type: text
+        value: ''
+      - name: isCorrect
+        type: text
+        value: ''
+      - name: optionChosen
+        type: text
+        value: ''
+      - name: partial
+        type: text
+        value: ''
+      - name: questionNo
+        type: text
+        value: ''
+      - name: questionType
+        type: text
+        value: ''
+      - name: resource_id
+        type: text
+        value: ''
+      - name: session_id
+        type: text
+        value: ''
+      - name: unusedLabelCount
+        type: text
+        value: ''
+      - name: value
+        type: text
+        value: ''
+      - name: wrongLabelCount
+        type: text
+        value: ''
+      - name: userImage
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

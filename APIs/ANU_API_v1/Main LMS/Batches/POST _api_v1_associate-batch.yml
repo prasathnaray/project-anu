@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/associate-batch
+  type: http
+  seq: 30
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/associate-batch'
+  body:
+    type: json
+    data: |-
+      {
+        "batch_id": "",
+        "user_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

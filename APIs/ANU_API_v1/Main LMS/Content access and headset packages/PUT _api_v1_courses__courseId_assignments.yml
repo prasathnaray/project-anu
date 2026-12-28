@@ -1,0 +1,18 @@
+info:
+  name: 'PUT /api/v1/courses/:courseId/assignments'
+  type: http
+  seq: 141
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/courses/{{courseId}}/assignments'
+  body:
+    type: json
+    data: |-
+      {
+        "assignedTraineeIds": "",
+        "batchIds": "",
+        "excludedTraineeIds": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

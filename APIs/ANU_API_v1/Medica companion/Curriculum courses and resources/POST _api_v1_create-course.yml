@@ -1,0 +1,17 @@
+info:
+  name: POST /api/v1/create-course
+  type: http
+  seq: 251
+http:
+  method: POST
+  url: '{{medicaBaseUrl}}/api/v1/create-course'
+  body:
+    type: json
+    data: |-
+      {
+        "course_name": "",
+        "curiculum_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

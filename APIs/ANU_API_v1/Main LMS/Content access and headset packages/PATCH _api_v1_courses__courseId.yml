@@ -1,0 +1,17 @@
+info:
+  name: 'PATCH /api/v1/courses/:courseId'
+  type: http
+  seq: 136
+http:
+  method: PATCH
+  url: '{{baseUrl}}/api/v1/courses/{{courseId}}'
+  body:
+    type: json
+    data: |-
+      {
+        "curriculumId": "",
+        "name": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

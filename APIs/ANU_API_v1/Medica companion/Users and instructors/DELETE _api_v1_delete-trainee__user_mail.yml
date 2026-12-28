@@ -1,0 +1,10 @@
+info:
+  name: 'DELETE /api/v1/delete-trainee/:user_mail'
+  type: http
+  seq: 247
+http:
+  method: DELETE
+  url: '{{medicaBaseUrl}}/api/v1/delete-trainee/{{user_mail}}'
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

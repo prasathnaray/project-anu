@@ -1,0 +1,19 @@
+info:
+  name: 'POST /api/v1/courses/:courseId/content'
+  type: http
+  seq: 153
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/courses/{{courseId}}/content'
+  body:
+    type: json
+    data: |-
+      {
+        "resourceId": "",
+        "shadowRecordingId": "",
+        "stepRecordingId": "",
+        "volumeId": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

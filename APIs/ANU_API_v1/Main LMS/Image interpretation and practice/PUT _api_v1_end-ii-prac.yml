@@ -1,0 +1,16 @@
+info:
+  name: PUT /api/v1/end-ii-prac
+  type: http
+  seq: 202
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/end-ii-prac'
+  body:
+    type: json
+    data: |-
+      {
+        "test_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

@@ -1,0 +1,7 @@
+info:
+  name: GET /upload-health
+  type: http
+  seq: 275
+http:
+  method: GET
+  url: '{{recordingUploadBaseUrl}}/upload-health'

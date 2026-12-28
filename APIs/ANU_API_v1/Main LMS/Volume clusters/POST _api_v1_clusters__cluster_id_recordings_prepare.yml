@@ -1,0 +1,18 @@
+info:
+  name: 'POST /api/v1/clusters/:cluster_id/recordings/prepare'
+  type: http
+  seq: 99
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/clusters/{{cluster_id}}/recordings/prepare'
+  body:
+    type: json
+    data: |-
+      {
+        "recording_name": "",
+        "recording_type": "",
+        "volume_id": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

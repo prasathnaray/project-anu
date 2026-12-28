@@ -1,0 +1,17 @@
+info:
+  name: GET /api/v1/challenges/attempt-details
+  type: http
+  seq: 222
+http:
+  method: GET
+  url: '{{baseUrl}}/api/v1/challenges/attempt-details'
+  params:
+    - name: resource_id
+      value: ''
+      type: query
+    - name: session_id
+      value: ''
+      type: query
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

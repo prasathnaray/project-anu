@@ -1,0 +1,23 @@
+info:
+  name: PUT /api/v1/update-volume
+  type: http
+  seq: 71
+http:
+  method: PUT
+  url: '{{baseUrl}}/api/v1/update-volume'
+  body:
+    type: json
+    data: |-
+      {
+        "animated_volume": "",
+        "maternal_age": "",
+        "trimester": "",
+        "volume_fetal_presentation": "",
+        "volume_ga": "",
+        "volume_id": "",
+        "volume_name": "",
+        "volume_type": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

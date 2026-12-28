@@ -1,0 +1,16 @@
+info:
+  name: 'POST /api/v1/migration-review/course-mappings/:mappingId'
+  type: http
+  seq: 148
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/migration-review/course-mappings/{{mappingId}}'
+  body:
+    type: json
+    data: |-
+      {
+        "courseKind": ""
+      }
+  auth:
+    type: bearer
+    token: '{{accessToken}}'

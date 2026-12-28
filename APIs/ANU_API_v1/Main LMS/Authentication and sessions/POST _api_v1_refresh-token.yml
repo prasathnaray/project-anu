@@ -1,0 +1,7 @@
+info:
+  name: POST /api/v1/refresh-token
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: '{{baseUrl}}/api/v1/refresh-token'
