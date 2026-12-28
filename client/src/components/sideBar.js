@@ -95,6 +95,7 @@ function SideBar({ handleButtonOpen, buttonOpen }) {
       </div>
       <style>{`
         .lms-sidebar ul button { border: 1px solid transparent; border-radius: 14px; color: #64746a !important; transition: background-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; }
+        ${buttonOpen !== false ? `.lms-sidebar ul button { gap: 12px; padding: 10px 12px; } .lms-sidebar ul button > div { font-size: 14px; line-height: 1.25; white-space: nowrap; } .lms-sidebar ul button svg { flex-shrink: 0; }` : ""}
         .lms-sidebar ul button:hover:not([class*=" bg-[#8DC63F]"]) { background: #ffffff !important; border-color: #e0ead8; color: #638f25 !important; transform: translateX(2px); box-shadow: 0 7px 18px -16px rgba(72,104,30,.7); }
         .lms-sidebar ul button[class*=" bg-[#8DC63F]"] { background: #eef8e5 !important; border-color: #d4e9bd; color: #527a1f !important; box-shadow: 0 9px 22px -17px rgba(72,104,30,.75); position: relative; }
         .lms-sidebar ul button[class*=" bg-[#8DC63F]"]::before { content: ""; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 6px 6px 0; background: #8DC63F; box-shadow: 0 0 12px rgba(141,198,63,.4); }
@@ -108,8 +109,8 @@ function SideBar({ handleButtonOpen, buttonOpen }) {
         }
       `}</style>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={`${buttonOpen === false ? "hidden" : "px-7 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#789383]"}`}>Navigation</div>
-        <ul className={`${buttonOpen === false ? "py-3 px-[7px]" : "py-4 px-7"}`}>
+        <div className={`${buttonOpen === false ? "hidden" : "px-4 pt-5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#789383]"}`}>Navigation</div>
+        <ul className={`${buttonOpen === false ? "py-3 px-[7px]" : "py-4 px-4"}`}>
 
           {tokdata.role == 99 &&
             <>
