@@ -25,14 +25,15 @@ Send `Authorization: Bearer <access_token>` and `multipart/form-data`:
 | recording_type | `step` or `shadow` (required) |
 | recording_name | Optional display name |
 | volume_id | Optional linked volume; resolved from cluster when omitted |
-| recording_file | 1–20 JSON files |
-| audio_file | 1–20 WAV files |
-| images | 1–20 images |
+| recording_file | One or more JSON files |
+| audio_file | One or more WAV files |
+| images | One or more images |
 | manifest_file | One `.json` or `.manifest` file |
 
 One request saves one step OR shadow package. To save both types, send two
 requests to the same endpoint. The client does not call prepare/complete or S3.
-Files may be up to 500 MiB each, with a 2 GiB package limit.
+One request accepts up to 100 files total, including the manifest. Files may be
+up to 500 MiB each, with a 2 GiB package limit.
 
 The service also accepts `POST /api/v1/clusters/{cluster_id}/recordings` with
 the existing multipart format. Routing that path to this server preserves
