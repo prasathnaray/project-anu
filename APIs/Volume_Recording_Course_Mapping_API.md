@@ -222,9 +222,9 @@ Uploads one `shadow` or `step` package. Both recording types require at least on
 | `volume_id` | UUID text | Yes | An accessible volume |
 | `recording_name` | Text | Yes | Recording display name |
 | `recording_type` | Text | Yes | `shadow` or `step` |
-| `recording_file` | File, repeatable | Yes | 1-20 valid `.json` files |
-| `audio_file` | File, repeatable | Yes | 1-20 `.wav` files |
-| `images` | File, repeatable | Yes | 1-20 `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, or `.bmp` files |
+| `recording_file` | File, repeatable | Yes | 1-50 valid `.json` files |
+| `audio_file` | File, repeatable | Yes | 1-50 `.wav` files |
+| `images` | File, repeatable | Yes | 1-50 `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, or `.bmp` files |
 | `manifest_file` | File | Yes | Exactly one valid `.json` or `.manifest` file |
 
 Each file may be at most 50 MB. The whole request may contain at most 61 files.
