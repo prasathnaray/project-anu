@@ -397,9 +397,9 @@ Each `shadow` or `step` request contains three repeatable file groups and exactl
 
 | Multipart field | Count | Accepted files | Storage prefix | Database column |
 | --- | ---: | --- | --- | --- |
-| `recording_file` | 1-20 | Valid `.json` | `volume_recordings/` | `rec_files` JSONB array |
-| `audio_file` | 1-20 | `.wav` | `volume_audio/` | `audio_files` JSONB array |
-| `images` | 1-20 | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp` | `volume_images/` | `image_files` JSONB array |
+| `recording_file` | 1-50 | Valid `.json` | `volume_recordings/` | `rec_files` JSONB array |
+| `audio_file` | 1-50 | `.wav` | `volume_audio/` | `audio_files` JSONB array |
+| `images` | 1-50 | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp` | `volume_images/` | `image_files` JSONB array |
 | `manifest_file` | Exactly 1 | `.json` or `.manifest` | `volume_manifests/` | `manifest_file` text |
 
 Each file may be at most 50 MB. A request can contain no more than 61 files in total. JSON recording files and `.json` manifests are parsed before any upload begins.
