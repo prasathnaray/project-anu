@@ -5,6 +5,7 @@ const { S3Client, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
 const { Upload } = require('@aws-sdk/lib-storage');
 const pool = require('../utils/conn');
 const { authorize, validateFiles } = require('./directRecordingUpload');
+const { MAX_UPLOAD_FILES } = require('../utils/recordingUploadLimits');
 const { notifyAdminOfInstructorAction } = require('../model/adminNotificationsm');
 
 const s3 = new S3Client({ region: process.env.AWS_REGION || 'ap-south-1', requestChecksumCalculation: 'WHEN_REQUIRED' });
@@ -16,7 +17,8 @@ exports.save = async ({ user, clusterId, body, files, signal, validateJsonFile }
     if (body.recording_name != null && typeof body.recording_name !== 'string') invalid('recording_name must be text.');
     const name = body.recording_name?.trim() || `${body.recording_type} recording`;
     if (name.length > 255) invalid('recording_name must be at most 255 characters.');
-    const descriptors = validateFiles(files.map(f => ({ field: f.field, filename: f.originalname, size: f.size })));
+    const descriptors = validateFiles(files.map(f => ({ field: f.field, filename: f.originalname, size: f.size })),
+        { maxFiles: MAX_UPLOAD_FILES, maxPerField: MAX_UPLOAD_FILES });
     const volumeId = await authorize(user, clusterId, body.volume_id);
     for (let i = 0; i < files.length; i++) {
         if (descriptors[i].contentType === 'application/json') {

@@ -12,6 +12,7 @@ const { requireRole, COURSE_EDITOR_ROLES } = require('../Auth/authorization');
 
 const MAX_FILE_BYTES = 500 * 1024 * 1024;
 const MAX_PACKAGE_BYTES = 2 * 1024 * 1024 * 1024;
+const { MAX_UPLOAD_FILES } = require('../utils/recordingUploadLimits');
 const aliases = { recording_file: 'recording_file', recording_files: 'recording_file', rec_files: 'recording_file',
     audio_file: 'audio_file', audio_files: 'audio_file', images: 'images', image_files: 'images',
     manifest: 'manifest_file', manifest_file: 'manifest_file' };
@@ -39,7 +40,7 @@ const storage = {
     },
     _removeFile(_req, file, callback) { fs.unlink(file.path, callback); }
 };
-const receive = multer({ storage, limits: { fileSize: MAX_FILE_BYTES + 1, files: 151, fields: 8, fieldSize: 8192 },
+const receive = multer({ storage, limits: { fileSize: MAX_FILE_BYTES + 1, files: MAX_UPLOAD_FILES, fields: 8, fieldSize: 8192 },
     fileFilter(_req, file, callback) {
         callback(aliases[file.fieldname] ? null : new multer.MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname), true);
     }
@@ -91,4 +92,4 @@ function createRouter({ save = require('../controller/singleRecordingUpload').sa
     return router;
 }
 
-module.exports = { createRouter, validateJsonFile, MAX_FILE_BYTES, MAX_PACKAGE_BYTES };
+module.exports = { createRouter, validateJsonFile, MAX_FILE_BYTES, MAX_PACKAGE_BYTES, MAX_UPLOAD_FILES };

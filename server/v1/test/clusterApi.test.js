@@ -145,7 +145,7 @@ test('role 101 can read institution-scoped clusters', async () => {
     assert.equal(result.code, 200);
     const select = queries.find(({ sql }) => /GROUP BY c\.cluster_id/.test(sql));
     assert.match(select.sql, /c\.owner_centre_id = \$1/);
-    assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111']);
+    assert.deepEqual(select.params, ['11111111-1111-1111-1111-111111111111']); 
 });
 
 test('tutors can read all clusters in their center and default/super_admin clusters, while trainees cannot', async () => {
