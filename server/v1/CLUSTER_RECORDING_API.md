@@ -46,9 +46,9 @@ Form fields:
 | `recording_type` | text | Yes | `step` or `shadow` |
 | `recording_name` | text | No | Display name |
 | `volume_id` | text | No | Optional when the cluster already has a linked volume |
-| `recording_file` | file[] | Yes | JSON recording files, maximum 20 |
-| `audio_file` | file[] | Yes | WAV audio files, maximum 20 |
-| `images` | file[] | Yes | PNG/JPG/WEBP/GIF/BMP images, maximum 20 |
+| `recording_file` | file[] | Yes | JSON recording files, maximum 50 |
+| `audio_file` | file[] | Yes | WAV audio files, maximum 50 |
+| `images` | file[] | Yes | PNG/JPG/WEBP/GIF/BMP images, maximum 50 |
 | `manifest_file` | file | Yes | `.json` or `.manifest` manifest file |
 
 Example:

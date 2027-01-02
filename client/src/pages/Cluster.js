@@ -762,17 +762,6 @@ function Cluster() {
     fetchData();
   };
 
-  const clusterVolumesForUpload = useMemo(() => {
-    if (!selectedUploadCluster) return [];
-    const ids = Array.isArray(selectedUploadCluster.volume_ids)
-      ? selectedUploadCluster.volume_ids
-      : (selectedUploadCluster.volume_id ? [selectedUploadCluster.volume_id] : []);
-    return ids.map((id) => {
-      const vol = volumes.find((v) => v.volume_id === id);
-      return vol || { volume_id: id, volume_name: id, volume_type: '' };
-    });
-  }, [selectedUploadCluster, volumes]);
-
   const activeExistingRecording = useMemo(() => {
     if (modalMode !== 'replace') return null;
     return (
@@ -944,10 +933,6 @@ function Cluster() {
 
   const handleUploadRecordingSubmit = async (e) => {
     e.preventDefault();
-    if (!uploadForm.volume_id) {
-      toast.error('Please select a volume.');
-      return;
-    }
 
     if (modalMode === 'replace') {
       const hasReplacementFile = uploadForm.recording_files.length > 0
@@ -964,7 +949,9 @@ function Cluster() {
       setUploading(true);
       try {
         const data = new FormData();
-        data.append('volume_id', uploadForm.volume_id);
+        if (uploadForm.volume_id) {
+          data.append('volume_id', uploadForm.volume_id);
+        }
         data.append('cluster_id', selectedUploadCluster.cluster_id);
         data.append('recording_type', uploadType);
         if (selectedRecordingId) {
@@ -1829,28 +1816,6 @@ function Cluster() {
                 required={modalMode === 'add'}
               />
             </div>
-
-            {/* Select Volume (if cluster has multiple volumes, let user pick) */}
-            {clusterVolumesForUpload.length > 1 && (
-              <div>
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  label="Select Volume"
-                  value={uploadForm.volume_id}
-                  onChange={(e) => setUploadForm((prev) => ({ ...prev, volume_id: e.target.value }))}
-                  required
-                >
-                  {clusterVolumesForUpload.map((vol) => (
-                    <MenuItem key={vol.volume_id} value={vol.volume_id}>
-                      <span className="font-medium text-gray-800">{vol.volume_name}</span>
-                      <span className="text-xs text-gray-400 ml-2">({vol.volume_type || 'Volume'})</span>
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </div>
-            )}
 
             {/* 1. JSON Files */}
             <div className={`border rounded-md p-3 ${modalMode === 'replace' ? 'border-gray-200 bg-white' : 'border-gray-200 bg-gray-50/50'}`}>

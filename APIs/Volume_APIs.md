@@ -402,7 +402,7 @@ Each `shadow` or `step` request contains three repeatable file groups and exactl
 | `images` | 1-50 | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp` | `volume_images/` | `image_files` JSONB array |
 | `manifest_file` | Exactly 1 | `.json` or `.manifest` | `volume_manifests/` | `manifest_file` text |
 
-Each file may be at most 50 MB. A request can contain no more than 61 files in total. JSON recording files and `.json` manifests are parsed before any upload begins.
+Each file may be at most 50 MB. A request can contain no more than 151 files in total. JSON recording files and `.json` manifests are parsed before any upload begins.
 
 The `manifest_file` database column is introduced by:
 

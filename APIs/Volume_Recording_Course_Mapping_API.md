@@ -227,7 +227,7 @@ Uploads one `shadow` or `step` package. Both recording types require at least on
 | `images` | File, repeatable | Yes | 1-50 `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, or `.bmp` files |
 | `manifest_file` | File | Yes | Exactly one valid `.json` or `.manifest` file |
 
-Each file may be at most 50 MB. The whole request may contain at most 61 files.
+Each file may be at most 50 MB. The whole request may contain at most 151 files.
 
 ### Example request
 
